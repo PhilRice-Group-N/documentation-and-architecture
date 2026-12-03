@@ -1,20 +1,34 @@
 # API Server — Development Updates
 
-Chronological, commit-linked records of meaningful backend development progress.
+Chronological, commit-linked records of **actual** backend implementation. Specifications live in [`../architecture/`](../architecture/README.md) and [`../database/`](../database/README.md); plans and reviews in [`../plans/`](../plans/README.md).
 
-- **Source Repository:** `PhilRice-Group-N/api-server`
-- **Responsible Contributors:** Backend Developer (and AI implementation agents)
-- **Template to Use:** [`../../templates/development-update.md`](../../templates/development-update.md)
-- **Recommended Filenames:** Sequential numbered kebab-case (e.g., `001-sample-management.md`, `002-inference-job-recovery.md`, `003-edge-sync-endpoint.md`)
+- **Source Repository:** [`PhilRice-Group-N/api-server`](https://github.com/PhilRice-Group-N/api-server)
+- **Responsible Contributors:** Backend Developer and AI implementation agents (AGY)
+- **Template:** [`../../templates/development-update.md`](../../templates/development-update.md)
+- **Filenames:** sequential kebab-case, e.g. `001-wg1-backend-foundation.md`
 
-## What Belongs Here
+## Status
 
-- Meaningful backend feature milestones linked to exact `api-server` commit SHAs
-- Database migration updates (referencing Alembic revision IDs and commit SHAs)
-- API contract, authentication, job queue, or export implementation summaries
-- Backend test results (e.g., `pytest`, `httpx`, SQLite/PostgreSQL crash-recovery tests) and known issues
+No implementation update exists yet: the `api-server` repository has no commits (2026-12-03).
 
-## Notes
+## What every update must record
 
-- Cite exact commit SHAs from `api-server`. Group related commits into one meaningful update rather than creating files for trivial formatting fixes.
-- Clearly distinguish `Planned`, `In progress`, `Implemented`, `Self-validated`, and `Independently verified`.
+| Item | Requirement |
+|---|---|
+| Source repository and branch | `PhilRice-Group-N/api-server`, exact branch name |
+| Implementation commit SHA(s) | Exact SHAs of the code described; group related commits into one update |
+| Related issue / PR | GitHub issue or PR number, or "none" |
+| Related GV task and work group | e.g. `GV-ARCH-03`, WG-1 |
+| Approved specification revision | The `documentation-and-architecture` commit of the specification followed, and the approval it relied on (e.g. [`011`](../plans/011-platform-and-wg1-approval-record.md)) |
+| Changes implemented | Modules, endpoints, migrations (with **Alembic revision IDs**), configuration |
+| Environment versions | Python, key packages, PostgreSQL image, OS |
+| Commands and actual results | The exact commands run and their real pass/fail counts. **Never** report a test, CI run, hosted connection or migration that did not actually happen; write "not executed" instead |
+| Integration impact | Affected repositories, contract changes, required actions by others |
+| Known limitations | Open issues, skipped checks, deviations from the specification (with reason) |
+| Review status | One of `Implemented`, `Self-validated` (by the implementer, including AGY), `Independently verified` (Codex or QA, with their report linked). Self-validation is never presented as independent review |
+
+## Rules
+
+- Hosted Supabase work (migrations, roles, uploads) is recorded only when it was **explicitly authorized** and actually performed; cite the authorization.
+- Do not paste credentials, connection strings with passwords, keys, tokens or local machine paths (this repository is public).
+- If an implementation deviates from a consolidated specification, record it here and update the specification through a reviewed planning change; do not silently edit the specification to match the code.

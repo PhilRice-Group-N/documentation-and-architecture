@@ -1,24 +1,66 @@
 # API Server — Architecture
 
-Design and structural documentation describing how `api-server` is organized and operates.
+Consolidated backend technical specification for `api-server`, and the **entry point for AGY and human backend developers**. History, investigations and reviews stay in [`../plans/`](../plans/README.md); database detail is in [`../database/`](../database/README.md); real implementation records go in [`../updates/`](../updates/README.md).
 
-- **Source Repository:** `PhilRice-Group-N/api-server`
-- **Responsible Contributors:** Backend Developer
-- **Template to Use:** [`../../templates/architecture-document.md`](../../templates/architecture-document.md)
-- **Recommended Filenames:** Lowercase kebab-case topic names (e.g., `overview.md`, `layering-and-services.md`, `auth-and-device-tokens.md`, `durable-job-queue.md`, `edge-sync-and-exports.md`)
+- **Source repository:** [`PhilRice-Group-N/api-server`](https://github.com/PhilRice-Group-N/api-server) (private; exists, **no commits yet** as of 2026-12-03)
+- **Requirements baseline:** `project-blueprint` `4cc303d`
+- **Planning baseline:** `documentation-and-architecture` `ee34107` (plans 001–010) plus the approval record [`011`](../plans/011-platform-and-wg1-approval-record.md)
 
-## What Belongs Here
+## Status (2026-12-03)
 
-- API architecture and request lifecycle
-- Router, service, and persistence layer boundaries
-- User authentication and signed device authorization
-- Durable inference job queue, worker leases, and crash/restart recovery
-- Shared `grainvision_core[runtime]` integration and version pinning
-- API endpoint groups and data validation rules
-- Structured JSON/CSV export functionality
-- Blinded evaluator and adjudication service design
-- Failure recovery and operational safeguards
+Status vocabulary, in order: **Proposed** → **Human-approved** → **Implementation-authorized** → **Implemented** → **Self-validated** → **Independently verified**. A proposed specification is **not** permission to implement it.
 
-## Notes
+| Area | Status |
+|---|---|
+| Stack: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, PostgreSQL + SQLite, `grainvision_core` (blueprint ADR-2/ADR-3; PD-01, PD-06) | **Human-approved** |
+| Producer-generated UUIDs (PD-05); Docker PostgreSQL for local work and tests (OD-B07) | **Human-approved** |
+| Supabase shared dev database (SB-01), Supabase Auth with FastAPI-owned roles (SB-02), private Supabase Storage (SB-03), no direct browser data access (SB-04), Alembic-only migrations (SB-07), modern keys + asymmetric JWT (SB-08) | **Human-approved direction**; detailed designs below are proposed |
+| **WG-1 backend foundation** (`GV-ARCH-03`, backend part) | **Implementation-authorized** — not yet implemented; AGY not yet launched |
+| Everything else in this directory: module layout beyond WG-1, `/v1` additions, role matrix, auth/storage implementation, job lifecycle, edge sync, exports, evaluator flows | **Proposed** |
+| Independent review | Codex: last verdict **VIABLE WITH REQUIRED REVISIONS** (revision 2). Revision 3 verification **pending** ([`007`](../plans/007-codex-final-verification.md)); Supabase plan (`010`) and these consolidated pages **not reviewed** |
+| Gate 0 | **Not passed** |
 
-- Keep cross-repository payload specifications aligned with [`../../shared/contracts/`](../../shared/contracts/README.md) and the canonical OpenAPI `/v1` schema in `api-server`.
+### Decisions still open
+
+| Kind | Decisions | Blocks |
+|---|---|---|
+| Before the first domain migrations (M1–M3) | Table design approval; PD-03 (PCH-01–12), PD-04 (append-only triggers), OD-08, OD-15 (PCH-13–16), OD-03 (mask storage), OD-04 (Paradigm 2 masks), OD-05 (truncated kernels), OD-14 (`inference_location` values) | WG-2 onward |
+| Before specific features | OD-B01 + OD-13 (OpenAPI freeze), OD-07 + OD-B03 (uploads), OD-B02 (core interface, AI Engineer), OD-B06 (worker timing), OD-16 + OD-17 (device sync) | WG-3 – WG-9 |
+| Before research data / Gate 2 | **SB-05** (data rights and plan; adviser), **SB-06** (offline human login) | Research uploads; Gate 2 lab host |
+| Scientific, adviser approval | REC-1 – REC-4, X-DEF (defect scope), OD-06, OD-09, OD-18, OD-B05, OD-10 | Gate 3A / annotation freeze |
+| Deferred | OD-11, OD-12, OD-19 | — |
+
+Full plain-English option cards: [`../plans/008-gate-0-decision-guide.md`](../plans/008-gate-0-decision-guide.md).
+
+## Mandatory reading order (AGY and backend developers)
+
+1. **Blueprint requirements:** `project-blueprint` [`AGENTS.md`](https://github.com/PhilRice-Group-N/project-blueprint/blob/main/AGENTS.md), [`docs/backend/index.md`](https://github.com/PhilRice-Group-N/project-blueprint/blob/main/docs/backend/index.md), [`docs/adr/index.md`](https://github.com/PhilRice-Group-N/project-blueprint/blob/main/docs/adr/index.md) (ADR-2, ADR-3), [`docs/reference/contracts.md`](https://github.com/PhilRice-Group-N/project-blueprint/blob/main/docs/reference/contracts.md), [`docs/project/gates.md`](https://github.com/PhilRice-Group-N/project-blueprint/blob/main/docs/project/gates.md) (`GV-ARCH-03`, `GV-API-01`).
+2. **Current approved scope:** this page's status table and [`../plans/011-platform-and-wg1-approval-record.md`](../plans/011-platform-and-wg1-approval-record.md).
+3. **Backend specifications:** the documents below, starting with those marked WG-1.
+4. **Database specifications:** [`../database/README.md`](../database/README.md); for WG-1 only [`../database/migration-strategy.md`](../database/migration-strategy.md).
+5. **Roadmap:** [`../plans/004-backend-implementation-roadmap.md`](../plans/004-backend-implementation-roadmap.md) (WG-1 section) and [`../plans/009-backend-implementation-readiness.md`](../plans/009-backend-implementation-readiness.md) §6.
+6. **Open decisions and review limits:** the tables above; [`../plans/007-codex-final-verification.md`](../plans/007-codex-final-verification.md).
+
+You do not need to reread every historical plan. **If a consolidated page is unclear, or conflicts with the blueprint or with a plan, inspect the cited source, stop, and report the conflict instead of choosing.**
+
+## Documents
+
+| Document | Contents | Needed for WG-1 |
+|---|---|---|
+| [`system-architecture.md`](system-architecture.md) | Summary, objectives, stack, repository boundaries and their enforcement, system diagram, end-to-end walkthrough, trade-offs, MVP boundaries | **Yes** (stack, boundaries) |
+| [`backend-structure.md`](backend-structure.md) | Directory layout, module responsibilities, import rules, minimum structure, request flow and transactions | **Yes** |
+| [`configuration-and-environments.md`](configuration-and-environments.md) | Local/shared/edge environments, settings, Supabase connection notes, secret management | **Yes** |
+| [`testing-strategy.md`](testing-strategy.md) | WG-1 foundation tests; full test suites by gate | **Yes** |
+| [`supabase-integration.md`](supabase-integration.md) | How Supabase is used and not used, predecessor lessons, project verification status, setup checklist, migration discipline | Read §"Project verification status" and "Single Migration History" |
+| [`api-design.md`](api-design.md) | Canonical `/v1` routes, proposed additions, examples, error envelope, request diagrams | Only `GET /v1/health` |
+| [`authentication-and-authorization.md`](authentication-and-authorization.md) | Supabase token verification, provisioning, device auth, role matrix, blinding, security measures | No (WG-4) |
+| [`inference-jobs-and-ai-core.md`](inference-jobs-and-ai-core.md) | Core interface, job states, leases, worker, publication | No (WG-6/7) |
+| [`edge-integration.md`](edge-integration.md) | Modes, sync protocol, Hybrid Bridge, consistency guarantees | No (WG-9) |
+
+## WG-1 scope (implementation-authorized)
+
+**Implement:** Python 3.12 project with hash-locked dependencies; FastAPI app factory; `config.py` settings with the WG-1 variables and Supabase **placeholders** ([`configuration-and-environments.md`](configuration-and-environments.md)); `errors.py`; `db/` (engine, SQLite pragmas, session/unit of work) for SQLite and PostgreSQL via psycopg 3; Alembic with an **empty** `0000_baseline`; `GET /v1/health`; pytest on SQLite and Docker PostgreSQL; layering test and Ruff rules; `compose.yaml` (PostgreSQL); `Dockerfile` (no PyTorch); GitHub Actions CI; `.env.example` (placeholders only); `.gitignore`; `README.md`; `AGENTS.md`.
+
+**Do not implement:** any domain table or model (`users` included), Supabase Auth verification, Supabase Storage, roles/RLS/grants, job queue, worker, `grainvision_core` integration, edge sync, or any migration against the hosted Supabase project. Do not create empty placeholder packages for later work groups.
+
+**Definition of Done:** CI green on both engines (or, if CI has not run remotely, say so); `alembic upgrade head` / `downgrade base` on both engines with **only** `alembic_version` present; health reports database status and migration head; a deliberate bad import fails the layering test; image contains no `torch`; no secrets committed; a development update in [`../updates/`](../updates/README.md) with real command output.
