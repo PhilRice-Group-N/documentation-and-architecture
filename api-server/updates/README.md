@@ -12,7 +12,7 @@ Chronological, commit-linked records of **actual** backend implementation. Speci
 | Update | Date | Scope | `api-server` Commit SHA(s) | Review Status |
 |---|---|---|---|---|
 | [`001-wg1-backend-foundation.md`](001-wg1-backend-foundation.md) | 2026-12-03 | WG-1 backend foundation (`GV-ARCH-03`) | `3f38945`, `1e0d760`, `5ec198d` | Self-validated (Codex 012 required corrections) |
-| [`002-wg1-audit-corrections.md`](002-wg1-audit-corrections.md) | 2026-12-03 | WG-1 Codex audit corrections (`GV-A01`–`GV-A04`, `E-012-2`) | `86fe43a207d30db8ed676f675a77b99854909fb1` | Self-validated (awaiting Codex re-verification) |
+| [`002-wg1-audit-corrections.md`](002-wg1-audit-corrections.md) | 2026-12-03 | WG-1 Codex audit corrections (`GV-A01`–`GV-A04`, `E-012-2`) | `86fe43a`, `17afe36bbe673ca7f24b0d69c991dba71e005efd` | Self-validated (awaiting Codex re-verification) |
 
 ## What every update must record
 
