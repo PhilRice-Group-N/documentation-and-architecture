@@ -20,12 +20,16 @@ Where the bytes live, who may touch the database, and how backups work.
 | Layer | Control |
 |---|---|
 | Supabase Data API (PostgREST/GraphQL) | **Disabled** in project settings (SB-04) |
-| Grants | Migrations `REVOKE ALL` on GrainVision tables from `anon` and `authenticated` |
-| Row Level Security | Enabled on every GrainVision table with **no policies** (deny-all for any non-bypassing role); PostgreSQL only |
-| Runtime role | `gv_app` (created by migration M1 as `NOLOGIN`; password set once by the owner after approval): DML only, `SELECT`/`INSERT` only on append-only tables |
-| Migration role | `postgres`, used only by Alembic |
+| Schema | GrainVision tables in a dedicated schema `gv`, never exposed by the Data API; no privilege for `PUBLIC`, `anon`, `authenticated`, `service_role` (proposed, M1-D3) |
+| Grants | Migrations `REVOKE ALL` on every GrainVision object from `PUBLIC`, `anon`, `authenticated`, `service_role`; the runtime group role gets only the operation- and column-specific grants in [`016`](../plans/016-corrected-m1-implementation-readiness.md) §3.3 |
+| Row Level Security | Enabled on every GrainVision table, with **explicit per-operation policies for `gv_runtime` only** (e.g. `audit_events`: `SELECT`, `INSERT`; no `UPDATE`/`DELETE` policy). Every other role has no policy and is denied. Per-user authorization stays in FastAPI. PostgreSQL only |
+| Runtime principals | `gv_runtime` (`NOLOGIN` group role, created by M1, holds grants, named in policies) and `gv_api` (`LOGIN`, member of `gv_runtime`, no ownership, `NOBYPASSRLS`; created by an explicit provisioning step, not Alembic). See `016` §3 |
+| Migration role | Table and schema owner; `postgres` on Supabase; used only by Alembic, never by the application process |
+| Verification | Tests connect as the real runtime login, the migration owner and stand-in browser roles (`016` §3.6) |
 | Storage | Private bucket, **no** `storage.objects` policies |
 | SQLite | No roles; triggers plus file permissions |
+
+> The earlier wording, "RLS on with **no policies**" plus "`gv_app` created `NOLOGIN`, password set later", was unusable: the runtime role would be denied by RLS, and a password does not enable `LOGIN` (Codex [`014`](../plans/014-supabase-and-m1-readiness-audit.md) GV-C01). It is superseded by the rows above.
 
 Supabase-managed schemas (`auth`, `storage`, `extensions`, …) are never altered by GrainVision migrations.
 

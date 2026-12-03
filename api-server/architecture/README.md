@@ -2,7 +2,7 @@
 
 Consolidated backend technical specification for `api-server`, and the **entry point for AGY and human backend developers**. History, investigations and reviews stay in [`../plans/`](../plans/README.md); database detail is in [`../database/`](../database/README.md); real implementation records go in [`../updates/`](../updates/README.md).
 
-- **Source repository:** [`PhilRice-Group-N/api-server`](https://github.com/PhilRice-Group-N/api-server) (private; exists, **no commits yet** as of 2026-12-03)
+- **Source repository:** [`PhilRice-Group-N/api-server`](https://github.com/PhilRice-Group-N/api-server) (private; WG-1 candidate on `main` at `5ec198d`)
 - **Requirements baseline:** `project-blueprint` `4cc303d`
 - **Planning baseline:** `documentation-and-architecture` `ee34107` (plans 001–010) plus the approval record [`011`](../plans/011-platform-and-wg1-approval-record.md)
 
@@ -15,9 +15,9 @@ Status vocabulary, in order: **Proposed** → **Human-approved** → **Implement
 | Stack: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, PostgreSQL + SQLite, `grainvision_core` (blueprint ADR-2/ADR-3; PD-01, PD-06) | **Human-approved** |
 | Producer-generated UUIDs (PD-05); Docker PostgreSQL for local work and tests (OD-B07) | **Human-approved** |
 | Supabase shared dev database (SB-01), Supabase Auth with FastAPI-owned roles (SB-02), private Supabase Storage (SB-03), no direct browser data access (SB-04), Alembic-only migrations (SB-07), modern keys + asymmetric JWT (SB-08) | **Human-approved direction**; detailed designs below are proposed |
-| **WG-1 backend foundation** (`GV-ARCH-03`, backend part) | **Implementation-authorized** — not yet implemented; AGY not yet launched |
+| **WG-1 backend foundation** (`GV-ARCH-03`, backend part) | **Implemented and self-validated** at `api-server` `5ec198d` ([`../updates/001`](../updates/001-wg1-backend-foundation.md)). Codex audit [`012`](../plans/012-wg1-independent-audit.md): **REQUIRED CORRECTIONS BEFORE APPROVAL**. Corrections (test DB isolation, layering, secret hygiene) are in progress; **not owner-approved** |
 | Everything else in this directory: module layout beyond WG-1, `/v1` additions, role matrix, auth/storage implementation, job lifecycle, edge sync, exports, evaluator flows | **Proposed** |
-| Independent review | Codex: last verdict **VIABLE WITH REQUIRED REVISIONS** (revision 2). Revision 3 verification **pending** ([`007`](../plans/007-codex-final-verification.md)); Supabase plan (`010`) and these consolidated pages **not reviewed** |
+| Independent review | Codex 2026-12-03: database r3 **VIABLE WITH REQUIRED REVISIONS** ([`013`](../plans/013-database-final-verification.md)); Supabase/M1 **NOT READY** ([`014`](../plans/014-supabase-and-m1-readiness-audit.md)). Reconciliation register: [`015`](../plans/015-foundational-audit-reconciliation.md). Corrected M1 design: [`016`](../plans/016-corrected-m1-implementation-readiness.md) (proposed, awaiting focused re-verification) |
 | Gate 0 | **Not passed** |
 
 ### Decisions still open
@@ -53,7 +53,7 @@ You do not need to reread every historical plan. **If a consolidated page is unc
 | [`testing-strategy.md`](testing-strategy.md) | WG-1 foundation tests; full test suites by gate | **Yes** |
 | [`supabase-integration.md`](supabase-integration.md) | How Supabase is used and not used, predecessor lessons, project verification status, setup checklist, migration discipline | Read §"Project verification status" and "Single Migration History" |
 | [`api-design.md`](api-design.md) | Canonical `/v1` routes, proposed additions, examples, error envelope, request diagrams | Only `GET /v1/health` |
-| [`authentication-and-authorization.md`](authentication-and-authorization.md) | Supabase token verification, provisioning, device auth, role matrix, blinding, security measures | No (WG-4) |
+| [`authentication-and-authorization.md`](authentication-and-authorization.md) | Supabase token verification, provisioning, device auth, role matrix, blinding, security measures. M1 detail: [`../plans/016`](../plans/016-corrected-m1-implementation-readiness.md) | No (WG-4a = M1) |
 | [`inference-jobs-and-ai-core.md`](inference-jobs-and-ai-core.md) | Core interface, job states, leases, worker, publication | No (WG-6/7) |
 | [`edge-integration.md`](edge-integration.md) | Modes, sync protocol, Hybrid Bridge, consistency guarantees | No (WG-9) |
 

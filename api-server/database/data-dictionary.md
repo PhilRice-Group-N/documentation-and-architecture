@@ -21,12 +21,18 @@ Each table lists: purpose, owner, objectives/tasks, columns, keys, constraints, 
 | `auth_user_id` | Uuid | No | | UK; the Supabase Auth user id (JWT `sub`). **No FK to `auth.users`**: that schema is Supabase-managed and does not exist on SQLite or test PostgreSQL |
 | `display_name` | Text | No | | |
 | `role` | Text | No | | `CHECK IN ('admin','researcher','operator','evaluator')` — one role per user so evaluator accounts cannot hold prediction-reading roles |
-| `is_active` | Boolean | No | true | Checked on **every** request; deactivate instead of delete |
-| `created_by_user_id` | Uuid | Yes | | FK `users` (null for the bootstrap admin) |
-| `created_at` | DateTime | No | now | |
+| `is_active` | Boolean | No | true | Checked on **every** request; deactivate instead of delete. `CHECK (is_active = (deactivated_at IS NULL))` |
+| `bootstrap_slot` | SmallInteger | Yes | | **M1 correction.** `CHECK (bootstrap_slot = 1)`, UK: only the bootstrap admin holds `1`, so at most one creator-less row exists on either engine |
+| `created_by_user_id` | Uuid | Yes | | FK `users` `ON DELETE RESTRICT`; null **only** for the bootstrap admin: `CHECK ((created_by_user_id IS NULL) = (bootstrap_slot IS NOT NULL))`, `CHECK (created_by_user_id <> id)` |
+| `created_at` | DateTime | No | now | Immutable |
+| `updated_at` | DateTime | No | now | **M1 correction** |
 | `deactivated_at` | DateTime | Yes | | |
+| `deactivated_by_user_id` | Uuid | Yes | | **M1 correction.** FK `users`; null while active, or when a system procedure deactivated the row |
+| `version` | Integer | No | 1 | **M1 correction.** Optimistic concurrency for `PATCH /v1/users/{id}` |
 
-- **Indexes:** UK `auth_user_id`. **Lifecycle:** never deleted (referenced by evidence). **Access:** one lookup by `auth_user_id` per authenticated request. **Security:** rows are created only by an admin through `POST /v1/users` or by the one-time `scripts/bootstrap_admin.py`; the role is never read from Supabase `user_metadata`/`app_metadata`, sign-up data or the browser (fixes predecessor P-07). No passwords or session tokens are stored by GrainVision.
+- **M1 corrections (proposed, Codex [`014`](../plans/014-supabase-and-m1-readiness-audit.md) GV-C03):** `id`, `auth_user_id`, `created_at`, `created_by_user_id` and `bootstrap_slot` are immutable (trigger on both engines plus a column-limited PostgreSQL grant). `DELETE` is rejected by a trigger. Re-linking is not allowed: a new Supabase identity gets a new row. All times are aware UTC on both engines. Full rationale: [`../plans/016`](../plans/016-corrected-m1-implementation-readiness.md) §§2.1, 6, 8.
+
+- **Indexes:** UK `auth_user_id`. **Lifecycle:** never deleted (referenced by evidence). **Access:** one lookup by `auth_user_id` per authenticated request. **Security:** rows are created only by an admin through `POST /v1/users` (durable provisioning, `016` §5), by the one-time `scripts/bootstrap_admin.py`, or by the audited break-glass `scripts/recover_admin.py` (`016` §6.4); the role is never read from Supabase `user_metadata`/`app_metadata`, sign-up data or the browser (fixes predecessor P-07). No passwords or session tokens are stored by GrainVision.
 - **Removed by `010`:** `username`, `password_hash`, and the whole `user_sessions` table (Supabase holds refresh tokens; FastAPI is stateless per request).
 
 #### `devices` — Gate 1 (P0) — mutable (identity fields write-once)
@@ -598,3 +604,29 @@ The current answer is the highest version (a view, `current_adjudications`).
 | `outcome` | Text | No | `CHECK IN ('success','denied','error')` |
 | `request_id` | Text | Yes | Correlates with logs |
 | `detail_json` | JSON | Yes | Non-secret context only |
+
+- **Indexes:** `occurred_at`; `(entity_type, entity_id)`.
+- **Rules (M1 correction, proposed, `016` §2.2):** `action` from a per-milestone allowlist; `detail_json` keys allowlisted per action, ≤ 4 KiB, and never containing tokens, secrets, email addresses, provider error text or request bodies. Successful mutations are audited in the **same** transaction. Valid-token denials and failed provisioning are audited in a separate short transaction, best-effort. Invalid or expired tokens are logged only. Protection: `UPDATE`/`DELETE` triggers on both engines, a PostgreSQL `TRUNCATE` trigger, no `UPDATE`/`DELETE`/`TRUNCATE` grant or policy for the runtime (PD-04, `016` §8).
+
+#### `account_provisioning` — Gate 1 (P0, M1) — **PROPOSED NEW TABLE; exists only if decision M1-D4 is approved** — workflow state machine
+- **Purpose:** durable record of each admin request to create an account. A crash or lost response between Supabase Auth and the database can always be resolved by rolling forward, and an identity is never deleted on a guess (Codex `014` GV-C02).
+- **Owner:** `api-server`. **Task:** `GV-API-01` (WG-4a / M1).
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | Uuid | No | PK = operation ID returned to the client |
+| `requested_by_user_id` | Uuid | No | FK `users` |
+| `idempotency_key` | Text | No | UK `(requested_by_user_id, idempotency_key)` |
+| `request_sha256` | Text | No | Canonical normalized body hash; a mismatch on the same key returns `409` |
+| `email_normalized` | Text | No | Personal data; retention under OD-10 |
+| `display_name`, `requested_role` | Text | No | `requested_role` uses the `users.role` CHECK |
+| `state` | Text | No | `CHECK IN ('requested','auth_created','completed','failed','needs_attention','abandoned')`; transitions per `016` §5.2 (trigger) |
+| `auth_user_id` | Uuid | Yes | Set once; only after the provider identity is verified as created by this operation |
+| `user_id` | Uuid | Yes | FK `users`; set at completion. `CHECK (state <> 'completed' OR (auth_user_id IS NOT NULL AND user_id IS NOT NULL))` |
+| `attempt_count` | Integer | No | ≥ 0 |
+| `last_error_class` | Text | Yes | Enumerated class only; never provider text |
+| `created_at`, `updated_at` | DateTime | No | |
+| `completed_at` | DateTime | Yes | Set on a terminal state |
+| `version` | Integer | No | Optimistic concurrency |
+
+- **Indexes:** partial UK `email_normalized WHERE state IN ('requested','auth_created','needs_attention')` (one open operation per email). **Lifecycle:** never deleted; not scientific evidence. **Access:** admin routes and `scripts/reconcile_accounts.py` only.

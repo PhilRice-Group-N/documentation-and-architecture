@@ -37,7 +37,7 @@ The same code runs in three places, chosen only by configuration:
 
 The **publishable** key is a `web-dashboard` setting, not an `api-server` one. The removed revision-3 settings `GV_SESSION_TTL_SECONDS` and `GV_COOKIE_SECURE` no longer apply (no server sessions).
 
-Settings are validated at start-up; the process refuses to start on invalid or unsafe production values. Secret values are typed as secrets so they never appear in logs, error messages or `repr()`.
+Settings are validated at start-up; the process refuses to start on invalid or unsafe production values. Secret values are typed as secrets so their `str()`/`repr()` is masked. **Scope of the redaction guarantee (Codex [`012`](../plans/012-wg1-independent-audit.md) GV-A04):** it holds only for the output paths that are tested. Pydantic's structured validation errors (`errors()`) include the raw input, so diagnostics must report field names and error types only, never input values; tests cover startup stderr and any structured diagnostic with synthetic secrets. From M1, outside `GV_ENV=test`, startup also requires `GV_AUTH_ISSUER`, `GV_AUTH_JWKS_URL` and `GV_AUTH_AUDIENCE` to be consistent with `GV_SUPABASE_URL` ([`../plans/016`](../plans/016-corrected-m1-implementation-readiness.md) §7).
 
 ## Connection notes for Supabase
 

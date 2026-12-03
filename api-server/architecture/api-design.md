@@ -87,8 +87,9 @@ Every `/v1` route: the canonical ones from the blueprint, the proposed additions
 | Method & route | Purpose | Auth | Gate | Why it is needed |
 |---|---|---|---|---|
 | `GET /v1/health` | Liveness/readiness: DB reachable, migration head, blob store writable, core version, worker heartbeat age | none (no secrets in body) | 0 | Deployment and QA |
-| `GET /v1/auth/me` | Current user and role (login/logout happen in Supabase Auth, SB-02) | user | 1 | The dashboard needs the application role |
-| `POST /v1/users`, `PATCH /v1/users/{id}` | Admin-managed accounts and roles; `POST` also creates the Supabase Auth user server-side | admin | 1 | Roles must never be client-assigned (predecessor P-07); public sign-up is off |
+| `GET /v1/auth/me` | Current user and role (login/logout happen in Supabase Auth, SB-02) | user | 1 (M1) | The dashboard needs the application role |
+| `GET /v1/users`, `GET /v1/users/{id}` | **New (M1-D6).** Admin list and detail | admin | 1 (M1) | Admin screen needs to find accounts to change or deactivate |
+| `POST /v1/users`, `PATCH /v1/users/{id}` | Admin-managed accounts and roles; `POST` requires `Idempotency-Key`, creates the Supabase Auth user server-side and may return `202 provisioning_pending`; `PATCH` requires `expected_version`. Contract: [`../plans/016`](../plans/016-corrected-m1-implementation-readiness.md) §9 | admin | 1 (M1) | Roles must never be client-assigned (predecessor P-07); public sign-up is off |
 | `POST /v1/samples`, `GET /v1/samples`, `GET /v1/samples/{id}` | Register and browse physical samples | admin, researcher, operator | 1 | `POST /v1/sessions` needs an existing `sample_id`; frontend `GV-WEB-01` creates samples |
 | `GET /v1/cultivars`, `POST /v1/cultivars` | Cultivar reference data | read: staff; write: admin, researcher | 1 | `samples.cultivar_id` |
 | `GET /v1/sessions/{id}`, `GET /v1/image-pairs/{id}` | Session and pair detail (incl. QC) | staff | 1 | Inspector and run list |
@@ -156,9 +157,10 @@ Envelope (aligned with the contracts page's `409` example):
 |---|---|
 | `400` | `unreadable_image`, `invalid_rle` |
 | `401` | `not_authenticated` (missing, invalid or expired token), `invalid_device_credentials` |
-| `403` | `forbidden` (no detail about what exists); `account_not_provisioned` (valid Supabase token, no active `users` row) |
+| `202` | `provisioning_pending` (account creation not yet resolved; retry with the same `Idempotency-Key`) |
+| `403` | `forbidden` (no detail about what exists); `account_not_provisioned` (valid Supabase token, no `users` row); `account_inactive` (row deactivated) |
 | `404` | `not_found` |
-| `409` | `idempotency_key_reuse`, `idempotency_digest_conflict`, `immutable_record`, `cultivar_mismatch` |
+| `409` | `idempotency_key_reuse`, `idempotency_digest_conflict`, `immutable_record`, `cultivar_mismatch`, `provisioning_in_progress`, `account_already_exists`, `auth_identity_exists_unlinked`, `version_conflict`, `last_admin` |
 | `413` / `415` | `payload_too_large`, `unsupported_media_type` |
 | `422` | Pydantic validation; `asset_hash_mismatch`; `missing_dependency` |
 | `503` | `database_unavailable`, `blob_store_unavailable`, `auth_keys_unavailable` (JWKS cannot be fetched and no fresh cached keys) |

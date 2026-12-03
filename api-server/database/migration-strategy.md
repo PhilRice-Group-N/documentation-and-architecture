@@ -23,14 +23,14 @@ The schema is built in small numbered steps. Each step only references tables fr
 | Step | Proposed Alembic revision | Tables (count) | Also creates | Needs approval of | Status |
 |---|---|---|---|---|---|
 | **M0** | `0000_baseline` | none (0) | Alembic version table only. Role `gv_app` and revoke/RLS defaults are **added in M1**, not M0, because creating roles on the hosted project is not yet authorized | Category A (`plans/008` §3) | **Authorized for WG-1 (local only)** |
-| **M1** | `0001_identity` | `users`, `audit_events` (2) | PostgreSQL: role `gv_app NOLOGIN`, grants, `REVOKE` from `anon`/`authenticated`, RLS on; append-only trigger on `audit_events` | Table design approval; SB-02 (approved) | Proposed |
+| **M1** | `0001_identity` | `users`, `audit_events` (2), **plus `account_provisioning` if M1-D4 is approved (3)** | PostgreSQL: schema `gv`; group role `gv_runtime NOLOGIN` (idempotent); column-limited grants; `REVOKE` from `PUBLIC`/`anon`/`authenticated`/`service_role`; RLS with explicit `gv_runtime` policies; append-only/column-limited/transition triggers (both engines). The `gv_api` login is provisioned outside Alembic. See [`016`](../plans/016-corrected-m1-implementation-readiness.md) | M1-D1 – M1-D9 (`016` §12); SB-02 (approved) | Proposed (corrected after Codex `014`) |
 | **M2** | `0002_capture` | `devices`, `cultivars`, `samples`, `assets`, `capture_sessions`, `image_pairs` (6) | Append-only/transition triggers; revoke + RLS | PD-03, OD-08, OD-15 (PCH-15/16) | Proposed |
 | **M3** | `0003_analysis` | `calibration_profiles`, `model_artifacts`, `job_queue`, `job_attempts`, `analysis_runs`, `predicted_instances`, `kernel_measurements`, `run_seals` (8) | Scientific `CHECK`s, seal triggers, lease columns | OD-03, OD-04, OD-05, OD-14, OD-15 (PCH-13/14); `gv-kernel-v1.0` frozen (`GV-ARCH-02`) | Proposed |
 | **M4** | `0004_device_sync` | `device_credentials`, `sync_inbox`, `sync_conflicts` (3) | Triggers; revoke + RLS | OD-16, OD-17 | Proposed |
 | M5 | `0101_evaluation` | `evaluators`, `evaluator_assignments`, `reference_kernels`, `evaluator_submissions`, `adjudications`, `adjudication_inputs`, `instance_reference_matches` (7) | Blinding-related constraints | OD-09, OD-18, OD-B05 (adviser) | Proposed, Gate 3A |
 | M6 | `0102_benchmarks` | `dataset_versions`, `evaluation_reports`, `evaluation_metrics` (3) | — | Report format from `ai-model` | Proposed, Gate 3A |
 
-**Totals:** Gate 1 = 2 + 6 + 8 + 3 = **19 tables**; Gate 3A = 7 + 3 = **10 tables**; overall **29** proposed tables. The 30 in revision 3 included `user_sessions`.
+**Totals:** Gate 1 = 2 + 6 + 8 + 3 = **19 tables**; Gate 3A = 7 + 3 = **10 tables**; overall **29** proposed tables. The 30 in revision 3 included `user_sessions`. **If M1-D4 is approved**, M1 has 3 tables: Gate 1 = **20**, overall **30**.
 
 **Change from `plans/010` §9:** `010` placed role `gv_app` in M0. This specification moves it to M1 so that M0 stays a truly empty baseline that WG-1 can build without creating cloud roles (owner instruction 2026-12-03: "Do not create cloud database roles without explicit authorization").
 
@@ -59,6 +59,6 @@ flowchart LR
 ## Applying to the hosted Supabase project (future, not authorized)
 
 1. Owner authorizes hosted initialization in writing.
-2. Backend Developer runs the approved revisions from `main` through the **session pooler** as `postgres`.
-3. Owner sets the `gv_app` password once (credential, not schema) after M1.
-4. Drift check; result recorded in [`../updates/`](../updates/README.md).
+2. Backend Developer runs the approved revisions from `main` through the **session pooler** as `postgres`, with `sslmode=verify-full` and the Supabase root certificate.
+3. Owner provisions the `gv_api` login (`LOGIN`, member of `gv_runtime`) with the provisioning script after M1 (credential, not schema; [`016`](../plans/016-corrected-m1-implementation-readiness.md) §3.4).
+4. Drift check, plus catalog evidence of ownership, effective grants, default privileges, RLS policies and role attributes; result recorded in [`../updates/`](../updates/README.md).

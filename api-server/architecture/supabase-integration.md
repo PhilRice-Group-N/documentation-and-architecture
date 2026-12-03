@@ -96,10 +96,10 @@ This explains the inconsistencies already recorded in `001`:
 **No blueprint requirement is overridden.** ADR-2 could gain a one-line hosting note, "central PostgreSQL may be Supabase-hosted". That would be a blueprint change, so it is listed as a recommendation for the owner and not made here.
 
 ### 7.1 Connecting SQLAlchemy to Supabase
-- **Runtime:** psycopg 3 to the **shared pooler in session mode** (port 5432), user `gv_app.<project-ref>`. This works on IPv4 networks, where the direct connection is IPv6-only unless the IPv4 add-on is bought.
+- **Runtime:** psycopg 3 to the **shared pooler in session mode** (port 5432), user `gv_api.<project-ref>` (Supabase: custom roles through the shared pooler use `[ROLE].[PROJECT-REF]`). `gv_api` is a `LOGIN` member of `gv_runtime` ([`../plans/016`](../plans/016-corrected-m1-implementation-readiness.md) §3). This works on IPv4 networks, where the direct connection is IPv6-only unless the IPv4 add-on is bought.
 - **Transaction mode** (port 6543) is not used. If it ever is, psycopg needs `prepare_threshold=None`.
-- **Migrations:** session pooler as `postgres`.
-- `sslmode=require`.
+- **Migrations:** session pooler as `postgres` (migration owner only; never loaded by the application process).
+- `sslmode=verify-full` with `sslrootcert` set to the root certificate downloaded from Database settings. Supabase notes that `require` "encrypts the connection but doesn't verify the server" (Codex [`014`](../plans/014-supabase-and-m1-readiness-audit.md) GV-C06; corrected 2026-12-03).
 - The worker's `clock_timestamp()` lease clock and the triggers work unchanged: it is ordinary PostgreSQL.
 
 ## 8. Single Migration History (SB-07)
@@ -130,7 +130,7 @@ The one allowed manual SQL action is setting role passwords (§10, step 4). That
 | 1 | **Create the Supabase project** and apply the settings in §11 | Project Owner | Yes, now (no code needed) |
 | 2 | **Scaffold `api-server`** (WG-1): FastAPI, config, Alembic empty baseline, health, CI with SQLite + Docker PostgreSQL | AGY + Backend | **Yes**, in parallel with 1; needs no Supabase |
 | 3 | **Environment configuration:** `.env.example` names; real values in each developer's `.env` and CI secrets | Backend + Owner | After 1 (values) and 2 (names) |
-| 4 | **Database roles:** after hosted initialization is authorized, run M0–M1 on Supabase (role `gv_app` is created in M1, see [`../database/migration-strategy.md`](../database/migration-strategy.md)); the owner sets the `gv_app` password once | Backend + Owner | After 2, 3 and owner authorization |
+| 4 | **Database roles:** after hosted initialization is authorized, run M0–M1 on Supabase (`gv_runtime` is created in M1, see [`../database/migration-strategy.md`](../database/migration-strategy.md)); the owner then provisions the `gv_api` login with the provisioning script | Backend + Owner | After 2, 3 and owner authorization |
 | 5 | **Develop migrations M1–M3** and test them on Docker PostgreSQL and SQLite (upgrade/downgrade, triggers, revokes) | Backend (+ AGY) | **Yes**, locally; M3 also needs `gv-kernel-v1.0` types |
 | 6 | **Initialize the Supabase dev database:** `alembic upgrade head` from `main`; drift check | Backend | After 4 and 5 |
 | 7 | **FastAPI connectivity:** pooler session mode as `gv_app`; health check shows database, migration head and bucket | Backend | After 6 |
@@ -158,7 +158,7 @@ Do these in the Supabase dashboard. **Do not paste any key or password into chat
 | 8 | **First admin user** | Auth → Users → Add user → "Create new user" with your email and a strong password, "Auto confirm" on. Note its **User UID**; the backend will link it with `bootstrap_admin.py`. **Do not** add a role in user metadata, since GrainVision ignores it. |
 | 9 | **Data API** | Settings → Data API: **turn the Data API off** (GrainVision does not use PostgREST or GraphQL). |
 | 10 | **Storage** | Create bucket **`gv-assets`**, **Private**, file size limit **50 MB**, allowed MIME types left empty for now (FastAPI validates content; `OD-07` will set formats). **Add no policies.** |
-| 11 | **Database connection details** | Connect → "Session pooler": note host, port 5432 and the user format `<role>.<project-ref>`. Do **not** create the `gv_app` role yourself; migration M1 creates it, then you set its password (step 4 of §10). |
+| 11 | **Database connection details** | Connect → "Session pooler": note host, port 5432 and the user format `<role>.<project-ref>`. Do **not** create database roles yourself; migration M1 creates the `gv_runtime` group role and the provisioning script creates the `gv_api` login, both only after hosted initialization is authorized (`016` §3.4). |
 | 12 | **SQL Editor and Table Editor** | Use them for **reading only**. Any schema change must come from Alembic (`SB-07`). |
 | 13 | **Hand-off** | Give the backend developer, privately (for example a password manager share): project URL, publishable key, secret key, database password. Nothing goes into the repository. |
 

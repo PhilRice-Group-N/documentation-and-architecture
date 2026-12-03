@@ -23,6 +23,9 @@ Who may call what, how people and devices prove their identity, and how evaluato
 
 ### 6.1a Token verification (SB-02, SB-08 — approved direction; details proposed)
 
+> **M1 correction cycle (2026-12-03):** Codex report [`014`](../plans/014-supabase-and-m1-readiness-audit.md) found the M1 identity design NOT READY. The corrected proposal is [`016`](../plans/016-corrected-m1-implementation-readiness.md) (proposed; not yet independently verified or approved). Where this page and `016` differ on M1 identity, `016` is the current proposal.
+> The full verification contract (required claims, `kid`, algorithm allowlist, cache, refresh and stale-key bounds, revocation latency, test matrix) is `016` §7. The summary below is kept for orientation.
+
 1. Read `Authorization: Bearer <token>`; missing → `401 not_authenticated`.
 2. Verify locally with PyJWT against the project JWKS (`https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json`): asymmetric algorithms only (`ES256`/`RS256`, never `HS256` or `none`), signature, `exp`, `iss = https://<project-ref>.supabase.co/auth/v1`, `aud = authenticated`. Any failure → `401`.
 3. Cache the JWKS for **at most 10 minutes** (Supabase's own edge cache period); on an unknown `kid`, refetch once. If keys cannot be obtained and no fresh cache exists → `503 auth_keys_unavailable` (fail closed).
@@ -32,6 +35,8 @@ Who may call what, how people and devices prove their identity, and how evaluato
 **Key rotation.** Supabase lets the owner add a standby signing key and rotate; because FastAPI refetches the JWKS on unknown `kid` and caches ≤ 10 minutes, rotation needs no deployment. Revoking a compromised key invalidates its tokens once caches expire (Supabase advises waiting at least 20 minutes after key changes).
 
 ### 6.1b Account provisioning (prevents privilege escalation)
+
+> **Superseded in part by [`016`](../plans/016-corrected-m1-implementation-readiness.md) §§5–6.** The sentence "if the database insert fails, the Supabase user is deleted again" is **withdrawn**: Auth and the database are not atomic, and compensating after an ambiguous outcome can delete an identity that is already linked. Provisioning is now a durable, idempotent, roll-forward operation, and access exists only once an active `users` row is linked. Bootstrap verifies the identity in the configured project and is serialized by a database constraint. Deactivation is local-first.
 
 - Supabase **public sign-up is disabled**; other providers are off.
 - `POST /v1/users` (admin only) creates the Supabase user through the Auth admin API with the **server-only secret key**, then inserts the `users` row with the admin-chosen role and an `audit_events` row; if the database insert fails, the Supabase user is deleted again.
@@ -73,11 +78,11 @@ Each user has exactly one role; `evaluators.evaluator_role` distinguishes rater 
 
 | Area | Measure |
 |---|---|
-| User authentication | Supabase Auth (SB-02): login, password policy and login rate limiting handled by Supabase; FastAPI verifies tokens (§6.1a) and records rejected tokens and role denials in `audit_events` |
+| User authentication | Supabase Auth (SB-02): login, password policy and login rate limiting handled by Supabase; FastAPI verifies tokens (§6.1a). Invalid or expired tokens are logged only (no database write by unauthenticated callers). Valid-token denials (`account_not_provisioned`, `account_inactive`, role `403`) are recorded in `audit_events` (`016` §2.2) |
 | Sessions | Held by Supabase (access + refresh tokens in the dashboard); FastAPI is stateless; revocation via `users.is_active` per request |
 | Authorization | Role dependency on every route; deny-by-default route inventory test; evaluator isolation (§6.3) |
 | Device authentication | Header pair over TLS on untrusted networks; HMAC-SHA256 verifier with server pepper; expiry, rotation and revocation; admin-only registration; secrets issued by a server-side command only (OD-17 decides whether per-request signatures are also required) `[CX-10]` |
-| Database access | Only `api-server` reaches the database; Supabase Data API disabled, `anon`/`authenticated` revoked, RLS on with no policies (SB-04); application role `gv_app` without DDL and without `UPDATE/DELETE` on append-only tables; `postgres` used only by Alembic |
+| Database access | Only `api-server` reaches the database; Supabase Data API disabled; dedicated schema `gv`; `PUBLIC`/`anon`/`authenticated`/`service_role` revoked; RLS with explicit policies for the runtime group role only; runtime login `gv_api` (member of `gv_runtime`) without ownership, DDL or `UPDATE`/`DELETE` on append-only tables; migration owner used only by Alembic (`016` §3) |
 | Secrets | Environment variables or a mounted secrets file; `.env.example` holds placeholders only; nothing secret in Git, logs, OpenAPI examples, frontend bundles or edge devices. The Supabase **secret** key and database passwords never leave the server; the browser holds only the **publishable** key. See [`configuration-and-environments.md`](configuration-and-environments.md) |
 | Uploads | Size limit enforced while streaming; content sniffing (magic bytes) and decode check; maximum pixel count (decompression-bomb guard); client filenames ignored; storage path derived from hash only |
 | Asset access | Through authorized API routes only; private Supabase bucket with no policies (SB-03, SB-04); evaluator assets only via assignment-scoped routes |

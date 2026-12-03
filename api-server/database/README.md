@@ -12,8 +12,9 @@ Consolidated, human-readable database specification for `api-server`. Executable
 | Platform: PostgreSQL central + SQLite edge (PD-01); producer-generated UUIDs (PD-05); science only in `grainvision_core` (PD-06) | **Human-approved** |
 | Supabase as shared dev database (SB-01); Supabase Auth (SB-02); private Supabase Storage (SB-03); no direct browser access (SB-04); Alembic-only migrations (SB-07); new keys + asymmetric JWT (SB-08) | **Human-approved** |
 | Docker PostgreSQL for local development and tests (OD-B07) | **Human-approved** |
-| M0 empty Alembic baseline, local disposable database only (WG-1) | **Implementation-authorized** — not yet implemented |
-| The 19 Gate 1 tables, the 10 Gate 3A tables, all columns and constraints | **PROPOSED** — awaiting approval; revision 3 not independently re-verified; Supabase changes not independently reviewed |
+| M0 empty Alembic baseline, local disposable database only (WG-1) | **Implemented and self-validated** (`api-server` `5ec198d`); Codex [`012`](../plans/012-wg1-independent-audit.md) requires test-isolation corrections before approval |
+| M1 identity design | **PROPOSED, corrected** after Codex [`014`](../plans/014-supabase-and-m1-readiness-audit.md) NOT READY: see [`016`](../plans/016-corrected-m1-implementation-readiness.md). Adds a proposed third M1 table `account_provisioning` **only if decision M1-D4 is approved** |
+| The 19 Gate 1 tables (20 if M1-D4 is approved), the 10 Gate 3A tables, all columns and constraints | **PROPOSED**, awaiting approval. Codex [`013`](../plans/013-database-final-verification.md): VIABLE WITH REQUIRED REVISIONS (GV-B01 before M2, GV-B02 before M3, GV-B03 before Gate 3A) |
 | Hosted Supabase migrations, role creation, research-data upload | **Not authorized** |
 
 Status vocabulary: **Proposed** → **Human-approved** → **Implementation-authorized** → **Implemented** → **Self-validated** → **Independently verified**. A proposed specification is **not** permission to implement it.

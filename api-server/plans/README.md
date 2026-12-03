@@ -34,5 +34,10 @@ Lightweight technical plans supplementing GitHub Issues for `api-server`.
 | [`009-backend-implementation-readiness.md`](009-backend-implementation-readiness.md) — table justification, incremental migration steps, work-group dependencies and first AGY handoff scope | PROPOSED — AWAITING HUMAN APPROVAL |
 | [`010-supabase-integration-plan.md`](010-supabase-integration-plan.md) — Supabase-first platform: predecessor setup and history, Auth, Storage, access control, migration discipline, implementation order, Supabase settings | PROPOSED — AWAITING HUMAN APPROVAL AND FOCUSED REVIEW |
 | [`011-platform-and-wg1-approval-record.md`](011-platform-and-wg1-approval-record.md) — owner approvals of 2026-12-03 (SB-01–04, 07, 08; PD-01, 05, 06; OD-B07; APP-01 = WG-1 only) | RECORD OF HUMAN DECISIONS |
+| [`012-wg1-independent-audit.md`](012-wg1-independent-audit.md) — **Codex** independent WG-1 implementation audit of `api-server` `5ec198d` (verbatim) | INDEPENDENT REVIEW: REQUIRED CORRECTIONS BEFORE APPROVAL |
+| [`013-database-final-verification.md`](013-database-final-verification.md) — **Codex** final verification of database revision 3 (verbatim) | INDEPENDENT REVIEW: VIABLE WITH REQUIRED REVISIONS |
+| [`014-supabase-and-m1-readiness-audit.md`](014-supabase-and-m1-readiness-audit.md) — **Codex** Supabase design and M1 readiness audit (verbatim) | INDEPENDENT REVIEW: NOT READY |
+| [`015-foundational-audit-reconciliation.md`](015-foundational-audit-reconciliation.md) — finding-by-finding register for 012–014, classified by blocking milestone | RECONCILIATION REGISTER (open) |
+| [`016-corrected-m1-implementation-readiness.md`](016-corrected-m1-implementation-readiness.md) — corrected M1 identity design: tables, roles/RLS matrix, provisioning recovery, lifecycle, bootstrap, JWT, frontend contract, PD-04, acceptance criteria, decisions | PROPOSED: AWAITING FOCUSED CODEX RE-VERIFICATION AND HUMAN APPROVAL |
 
 Consolidated specifications derived from these plans: [`../architecture/`](../architecture/README.md) and [`../database/`](../database/README.md). Plans remain the historical record and are not rewritten.
