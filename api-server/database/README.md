@@ -6,9 +6,12 @@ Consolidated, human-readable database specification for `api-server`. Executable
 
 ## Status (2026-12-03)
 
+See [`../APPROVALS.md`](../APPROVALS.md) for the central approval and verification index. **M1 and all domain tables are NOT authorized.**
+
 | Item | Status |
 |---|---|
-| GrainVision domain tables implemented | **None.** No table exists in any database. |
+| GrainVision domain tables implemented | **Zero domain tables** in the WG-1 migration chain (`0000_baseline` creates `alembic_version` only on tested SQLite and disposable PostgreSQL) |
+| M0 empty local baseline (`APP-01`, `SB-07`; [`011`](../plans/011-platform-and-wg1-approval-record.md) `0fed6d1`) | **Implementation-authorized** (local disposable DB only); **Implemented** (`0000_baseline`, `5ec198d` / PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1) `d0db14d`); SQLite M0 and CI PostgreSQL 17.12 M0 verified in Codex [`017`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/9e9e9cb204e2cc80aa8e342cfcbba07d94b4ff16/api-server/plans/017-codex-focused-reverification.md)/[`018`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/9e9e9cb204e2cc80aa8e342cfcbba07d94b4ff16/api-server/plans/018-wg1-final-targeted-reverification.md); GV-A01 fixture re-verification at `d0db14d` **pending** |
 | Platform: PostgreSQL central + SQLite edge (PD-01); producer-generated UUIDs (PD-05); science only in `grainvision_core` (PD-06) | **Human-approved** |
 | Supabase as shared dev database (SB-01); Supabase Auth (SB-02); private Supabase Storage (SB-03); no direct browser access (SB-04); Alembic-only migrations (SB-07); new keys + asymmetric JWT (SB-08) | **Human-approved** |
 | Docker PostgreSQL for local development and tests (OD-B07) | **Human-approved** |

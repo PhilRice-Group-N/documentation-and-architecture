@@ -2,9 +2,9 @@
 
 Consolidated backend technical specification for `api-server`, and the **entry point for AGY and human backend developers**. History, investigations and reviews stay in [`../plans/`](../plans/README.md); database detail is in [`../database/`](../database/README.md); real implementation records go in [`../updates/`](../updates/README.md).
 
-- **Source repository:** [`PhilRice-Group-N/api-server`](https://github.com/PhilRice-Group-N/api-server) (private; exists, **no commits yet** as of 2026-12-03)
+- **Source repository:** [`PhilRice-Group-N/api-server`](https://github.com/PhilRice-Group-N/api-server) (private; WG-1 baseline `5ec198d` on `main`; correction PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1) at `d0db14d` self-validated, unmerged)
 - **Requirements baseline:** `project-blueprint` `4cc303d`
-- **Planning baseline:** `documentation-and-architecture` `ee34107` (plans 001–010) plus the approval record [`011`](../plans/011-platform-and-wg1-approval-record.md)
+- **Planning & approval baseline:** `documentation-and-architecture` `ee34107` (plans 001–010) plus approval record [`011`](../plans/011-platform-and-wg1-approval-record.md) (`0fed6d1`); see central index [`../APPROVALS.md`](../APPROVALS.md)
 
 ## Status (2026-12-03)
 
@@ -15,9 +15,9 @@ Status vocabulary, in order: **Proposed** → **Human-approved** → **Implement
 | Stack: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic, PostgreSQL + SQLite, `grainvision_core` (blueprint ADR-2/ADR-3; PD-01, PD-06) | **Human-approved** |
 | Producer-generated UUIDs (PD-05); Docker PostgreSQL for local work and tests (OD-B07) | **Human-approved** |
 | Supabase shared dev database (SB-01), Supabase Auth with FastAPI-owned roles (SB-02), private Supabase Storage (SB-03), no direct browser data access (SB-04), Alembic-only migrations (SB-07), modern keys + asymmetric JWT (SB-08) | **Human-approved direction**; detailed designs below are proposed |
-| **WG-1 backend foundation** (`GV-ARCH-03`, backend part) | **Implementation-authorized** — not yet implemented; AGY not yet launched |
-| Everything else in this directory: module layout beyond WG-1, `/v1` additions, role matrix, auth/storage implementation, job lifecycle, edge sync, exports, evaluator flows | **Proposed** |
-| Independent review | Codex: last verdict **VIABLE WITH REQUIRED REVISIONS** (revision 2). Revision 3 verification **pending** ([`007`](../plans/007-codex-final-verification.md)); Supabase plan (`010`) and these consolidated pages **not reviewed** |
+| **WG-1 backend foundation** (`GV-ARCH-03`, local scaffold + empty M0 only; [`011`](../plans/011-platform-and-wg1-approval-record.md) `APP-01`) | **Implementation-authorized** (`011` `0fed6d1`); **Implemented & Self-validated** at `d0db14d` (PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1), CI [`47048406328`](https://github.com/PhilRice-Group-N/api-server/actions/runs/47048406328)); **Independent re-verification pending** (owner merge approval pending) |
+| Everything else in this directory: M1 identity/auth, module layout beyond WG-1, `/v1` additions (`OD-B01`), role matrix, live Storage, job lifecycle, edge sync, exports, evaluator flows | **Proposed — NOT authorized for implementation** |
+| Independent review | Codex [`012`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/99d4b8504c671d7703f973aa5fe4671f60b6b2af/api-server/plans/012-wg1-independent-audit.md) (`5ec198d`), [`017`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/9e9e9cb204e2cc80aa8e342cfcbba07d94b4ff16/api-server/plans/017-codex-focused-reverification.md) (`86fe43a`), and [`018`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/9e9e9cb204e2cc80aa8e342cfcbba07d94b4ff16/api-server/plans/018-wg1-final-targeted-reverification.md) (`17afe36`) returned **REQUIRED CORRECTIONS BEFORE APPROVAL** (GV-A02, GV-A04 tested paths, E-012-1 delivered evidence, E-012-2 closed; GV-A01 and GV-A03 fixes at `d0db14d` awaiting re-verification). Full architecture and M1 proposals remain unapproved |
 | Gate 0 | **Not passed** |
 
 ### Decisions still open

@@ -1,6 +1,6 @@
 # Migration Strategy
 
-> **Status: PROPOSED.** Only **M0 (empty baseline)** is implementation-authorized (APP-01 / WG-1, 2026-12-03), and only against a **disposable local database**. No migration of any kind may run against the hosted Supabase project until the owner authorizes it. No GrainVision migration exists yet.
+> **Status: MIXED — Full strategy PROPOSED.** `SB-07` (Alembic-only authority) is human-approved and only **M0 (empty local baseline `0000_baseline`)** is implementation-authorized under [`011`](../plans/011-platform-and-wg1-approval-record.md) (`0fed6d1`, `APP-01`), against a **disposable local database** only. M0 (`0000_baseline`, creating `alembic_version` only with zero domain tables) is implemented in `api-server` (`5ec198d` / PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1) `d0db14d`) and verified on SQLite and CI PostgreSQL 17.12 (Codex `017`/`018`; GV-A01 fixture re-verification at `d0db14d` pending). **M1–M6 domain migrations, hosted Supabase migrations, and database roles are NOT authorized** (see [`../APPROVALS.md`](../APPROVALS.md)).
 > Sources: [`plans/002`](../plans/002-database-schema-plan.md) (revision 3, `8a012f2`) §16, [`plans/009`](../plans/009-backend-implementation-readiness.md) §3, [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03) §8–§9. Table counts below are recalculated after the Supabase Auth change (`user_sessions` removed).
 
 ## Plain-English summary
