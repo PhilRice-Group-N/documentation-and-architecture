@@ -1,6 +1,7 @@
 # 001 — Predecessor Schema Analysis and GrainVision Gap Analysis
 
-> **Status: PROPOSED — AWAITING INDEPENDENT REVIEW.**
+> **Status: PROPOSED — INDEPENDENTLY REVIEWED AND REVISED; AWAITING HUMAN APPROVAL.**
+> Revision 2 corrects P-01 and P-04 after the independent review ([`005`](005-codex-viability-review.md) CX-17; see [`006`](006-planning-reconciliation.md)).
 > This is a planning document. It does not approve any architecture, does not describe implemented software, and does not change any approved requirement. Nothing in it has been executed against a database.
 
 ## Metadata
@@ -13,7 +14,7 @@
 | **Related GitHub Issue** | None yet |
 | **Project Blueprint Objective** | `GO-03` / `DO-3.1` / `BE-OBJ-01` (schema), supporting `DO-2.3`, `DO-3.2` |
 | **Related GV Task ID** | `GV-ARCH-03` (schema and contract freeze), feeding `GV-API-01`, `GV-API-02`, `GV-API-03` |
-| **Status** | PROPOSED — AWAITING INDEPENDENT REVIEW |
+| **Status** | PROPOSED — REVISED AFTER INDEPENDENT REVIEW (r2); AWAITING HUMAN APPROVAL |
 | **Companion documents** | [`002-database-schema-plan.md`](002-database-schema-plan.md), `003-backend-architecture-plan.md`, `004-backend-implementation-roadmap.md` |
 
 ### Source revisions used
@@ -152,7 +153,7 @@ Not found anywhere in the fork: a `supabase/` CLI project directory, `config.tom
 | Indexes | `idx_results_device_id`, `idx_results_session_id` |
 | RLS | Enabled, no policies |
 | Used by | `results_repo` (13 call sites): `insert_pending`, `mark_graded`, `mark_corrected`, `mark_failed`, list/filter |
-| GrainVision verdict | **Replace.** The concept "an analysis result" survives as immutable `analysis_runs`, but almost every property differs: no model/artifact/config provenance, per-grain data trapped in JSON, in-place overwrite, capture and analysis conflated, and a `stub_mode` flag showing that synthetic fallback output could be stored as a result. |
+| GrainVision verdict | **Replace.** The concept "an analysis result" survives as immutable `analysis_runs`, but almost every property differs: no model/artifact/config provenance, per-grain data trapped in JSON, in-place overwrite, capture and analysis conflated, and a `stub_mode` flag showing that the schema could mark synthetic output as a result (the inspected grading paths pass `false`). |
 
 #### `result_images`
 | Aspect | Finding |
@@ -250,10 +251,10 @@ The predecessor has no migration runner or version table. `schema.sql` is descri
 
 | # | Finding | Evidence | Consequence for GrainVision |
 |---|---|---|---|
-| P-01 | **Per-grain results live only inside `results.metrics.perGrain` (JSONB array).** No kernel table, no pixel counts, no masks, no constraints. | `metrics-contract.md`; `app/utils/metrics.py` | Kernel measurements need their own typed, constrained rows. |
+| P-01 | **Per-grain results live only inside `results.metrics.perGrain` (JSONB array).** There is no kernel table and no constraints. Each grain does carry a whole-grain `area_px` (from `to_enriched_grains` in `app/grading/features.py`), but there is **no nested chalk numerator over a parent-grain denominator**, no reusable masks and no validity state, so per-kernel `R_chalk` cannot be reproduced. *(Revision 2: revision 1 wrongly said "no pixel counts"; corrected per CX-17.)* | `metrics-contract.md`; `app/utils/metrics.py` (`build_metrics`); `app/grading/features.py` | Kernel measurements need their own typed, constrained rows with integer numerator and denominator evidence. |
 | P-02 | **"% by weight" is area share.** Mass = area × a constant `0.0022 g/mm²` that is identical for every class, so the weight percentage equals the area percentage. | `app/grading/constants.py`; `grading-pipeline.md` "Calibrated weight-%" | GrainVision must store count, area and gravimetric quantities separately and must never label an area ratio as weight. |
 | P-03 | **Results are overwritten in place.** `mark_graded` and `mark_corrected` `UPDATE results SET metrics = …`; a re-grade script rewrites a specific historical scan. Only corrections keep a before/after copy. | `repositories/results_repo.py`; `scripts/regrade_scan_dffd510b.py` | Runs, kernels and masks must be append-only; a re-analysis creates a new run. |
-| P-04 | **No model provenance.** A result does not record which model file, version, checksum, threshold or code version produced it. `stub_mode` shows synthetic fallback output could be stored as a result. | `schema.sql` `results`; `grading_service.py` | Every run records artifact SHA-256 (primary and secondary), core version, config hash; no mock fallback. |
+| P-04 | **No model provenance.** A result does not record which model file, version, checksum, threshold or code version produced it. The `stub_mode` column shows the schema *can* mark synthetic output, but the inspected grading paths in `grading_service.py` always pass `stub_mode=False`; this is evidence of representability, **not** of an active fallback. *(Revision 2 wording, CX-17.)* | `schema.sql` `results`; `grading_service.py` | Every run records artifact SHA-256 (primary and secondary), core version, config hash; no mock fallback. |
 | P-05 | **Capture and analysis are conflated.** Images are stored under `results/<result_id>/…`, so analysing the same pair with another model means duplicating images or overwriting the result. No checksum is computed. | `services/scan_service.py`; `storage_repo.upload_jpeg` | Originals belong to an immutable image pair keyed by SHA-256; many runs may reference one pair. |
 | P-06 | **Device authentication is not enforced.** `require_device` only checks that the `X-Device-ID` exists. `verify_edge_device_secret` exists but is never called. Device provisioning is deliberately public (no token), and the device status and training-upload routes take no credentials. | `routers/edge/deps.py`; `services/device_auth_service.py`; `routers/edge/devices.py`; fork commit message "make device provisioning public, remove provision token" | Device registration must require an authenticated admin; every device route verifies the secret. |
 | P-07 | **Clients can choose their own role.** The sign-up trigger copies `role` from client-supplied metadata, the documented sign-up call passes `role: "admin"`, the profile page upserts `role` directly through the anon key, and the update-own-row policy does not restrict the `role` column. Whether this is exploitable on the deployed project depends on whether the policies exist (M-3), which is unverified. | `schema.sql`; `database-schema.md` §3; web-dashboard `CompleteProfilePage.tsx` | Roles are assigned only by an admin through the API; clients never write identity tables directly. |
