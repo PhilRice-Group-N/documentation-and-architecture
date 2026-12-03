@@ -29,3 +29,6 @@ Lightweight technical plans supplementing GitHub Issues for `api-server`.
 | [`004-backend-implementation-roadmap.md`](004-backend-implementation-roadmap.md) — dependency-ordered work groups mapped to existing `GV-*` tasks | PROPOSED — REVIEWED, RE-VERIFIED AND REVISED (r3); AWAITING HUMAN APPROVAL |
 | [`005-codex-viability-review.md`](005-codex-viability-review.md) — independent Codex planning-viability review of `d00cd60` and focused re-verification of `8ca7b63` (verdict both times: VIABLE WITH REQUIRED REVISIONS) | INDEPENDENT REVIEW |
 | [`006-planning-reconciliation.md`](006-planning-reconciliation.md) — finding-by-finding resolution (revisions 2 and 3) | PROPOSED — AWAITING HUMAN APPROVAL |
+| [`007-codex-final-verification.md`](007-codex-final-verification.md) — final targeted Codex verification of revision `8a012f2` (**pending**; prompt and launch instructions recorded) | PENDING |
+| [`008-gate-0-decision-guide.md`](008-gate-0-decision-guide.md) — plain-English guide to every open decision, with recommendations and a response sheet | PROPOSED — DECISIONS AWAITING HUMAN APPROVAL |
+| [`009-backend-implementation-readiness.md`](009-backend-implementation-readiness.md) — table justification, incremental migration steps, work-group dependencies and first AGY handoff scope | PROPOSED — AWAITING HUMAN APPROVAL |
