@@ -58,4 +58,4 @@ Settings are validated at start-up; the process refuses to start on invalid or u
 
 ## Local development (WG-1)
 
-`compose.yaml` starts PostgreSQL for development and tests (image pinned to the Supabase project's major version once known; until then the version chosen in WG-1 is recorded in the development update). SQLite tests need no container.
+`compose.yaml` starts PostgreSQL 17 for development and tests (`postgres:17-alpine`), the same major version as the hosted Supabase project (17.12, confirmed 2026-12-03). If Supabase upgrades the project to a new major version, update `compose.yaml` and CI to match. SQLite tests need no container.
