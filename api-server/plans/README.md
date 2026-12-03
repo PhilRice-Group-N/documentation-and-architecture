@@ -25,3 +25,5 @@ Lightweight technical plans supplementing GitHub Issues for `api-server`.
 |---|---|
 | [`001-predecessor-schema-analysis.md`](001-predecessor-schema-analysis.md) — predecessor Supabase schema inventory and GrainVision gap analysis | PROPOSED — AWAITING INDEPENDENT REVIEW |
 | [`002-database-schema-plan.md`](002-database-schema-plan.md) — proposed GrainVision database schema, ERDs and migration roadmap | PROPOSED — AWAITING INDEPENDENT REVIEW |
+| [`003-backend-architecture-plan.md`](003-backend-architecture-plan.md) — proposed `api-server` architecture, API design, durable jobs, edge sync and security | PROPOSED — AWAITING INDEPENDENT REVIEW |
+| [`004-backend-implementation-roadmap.md`](004-backend-implementation-roadmap.md) — dependency-ordered work groups mapped to existing `GV-*` tasks | PROPOSED — AWAITING INDEPENDENT REVIEW |

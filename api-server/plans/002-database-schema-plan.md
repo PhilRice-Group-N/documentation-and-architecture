@@ -424,6 +424,7 @@ Each table lists: purpose, owner, objectives/tasks, columns, keys, constraints, 
 | `config_sha256` | Char(64) | No | | Hash of canonical config JSON (computed by `grainvision_core.contracts`) |
 | `calibration_profile_id` | Uuid | Yes | | FK `calibration_profiles` |
 | `parent_masks_source_run_id` | Uuid | Yes | | FK `analysis_runs`; Paradigm 2 conditioned on a Stage-1 run (OD-04) |
+| `inference_location` | Text | No | | Fixed at enqueue (`host_api`, or `hybrid_host_api` when a device requested inference on its own synced capture) and copied to the run |
 | `requested_by_user_id` | Uuid | Yes | | FK `users` |
 | `requested_by_device_id` | Uuid | Yes | | FK `devices`; `CHECK` exactly one requester |
 | `status` | Text | No | `queued` | `CHECK IN ('queued','running','succeeded','failed','cancelled')` |
