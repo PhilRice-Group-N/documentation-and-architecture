@@ -7,9 +7,12 @@ Chronological, commit-linked records of **actual** backend implementation. Speci
 - **Template:** [`../../templates/development-update.md`](../../templates/development-update.md)
 - **Filenames:** sequential kebab-case, e.g. `001-wg1-backend-foundation.md`
 
-## Status
+## Index
 
-No implementation update exists yet: the `api-server` repository has no commits (2026-12-03).
+| Update | Date | Scope | `api-server` Commit SHA(s) | Review Status |
+|---|---|---|---|---|
+| [`001-wg1-backend-foundation.md`](001-wg1-backend-foundation.md) | 2026-12-03 | WG-1 backend foundation (`GV-ARCH-03`) | `3f38945`, `1e0d760`, `5ec198d` | Self-validated (Codex 012 required corrections) |
+| [`002-wg1-audit-corrections.md`](002-wg1-audit-corrections.md) | 2026-12-03 | WG-1 Codex audit corrections (`GV-A01`–`GV-A04`, `E-012-2`) | `86fe43a`, `17afe36`, `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` | Independently verified at `d0db14d` (Codex `019`: PASS WITH NON-BLOCKING FINDINGS) & Owner-approved (`020`, unmerged) |
 
 ## What every update must record
 
