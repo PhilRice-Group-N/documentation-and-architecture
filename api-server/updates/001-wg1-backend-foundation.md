@@ -8,12 +8,12 @@
 | **Source Repository** | `PhilRice-Group-N/api-server` |
 | **Contributor** | AGY (Implementer) |
 | **GitHub Issue / PR** | None |
-| **Branch** | `feat/backend-foundation` (local commits only; not published) |
+| **Branch** | `feat/backend-foundation` (published; the same commits also form the initial history of `main`) |
 | **Source Commit SHA(s)** | `3f389451d6163dd9d27da066d5d62883427d68b4` (`3f38945`), `1e0d760a5ac7cf8676b58d4c74a934bd8a465ac3` (`1e0d760`), `5ec198db24d1dd245147d02e2e2bd4f93b223edc` (`5ec198d`, **final**) |
 | **Related Blueprint Objective** | `DO-3.1` / `BE-OBJ-01` |
 | **Related GV Task / Work Group** | `GV-ARCH-03` — WG-1 (Repository Foundation, backend portion) |
 | **Approved Specification Revision** | `documentation-and-architecture` `705402a`; approval record [`011-platform-and-wg1-approval-record.md`](../plans/011-platform-and-wg1-approval-record.md) (`0fed6d1`); requirements baseline `project-blueprint` `4cc303d` |
-| **Publication Status** | **Not published** — remote `PhilRice-Group-N/api-server` has no branches yet; initial publication workflow awaits an owner decision |
+| **Publication Status** | **Published 2026-12-03** with owner approval: the remote had no branches, so `3f38945`..`5ec198d` were pushed as the initial history of `main` and as `feat/backend-foundation` (no pull request was possible for the first commit; no force-push). [`main`](https://github.com/PhilRice-Group-N/api-server/tree/main), [`feat/backend-foundation`](https://github.com/PhilRice-Group-N/api-server/tree/feat/backend-foundation), final commit [`5ec198d`](https://github.com/PhilRice-Group-N/api-server/commit/5ec198db24d1dd245147d02e2e2bd4f93b223edc) |
 | **Status** | `Self-validated` (AGY) and `Planner-rechecked` (Claude re-ran the checks on `3f38945`). Independent Codex review: **pending**. |
 
 ---
@@ -121,7 +121,7 @@ Implemented the authorized **WG-1 backend foundation** (`GV-ARCH-03`, backend po
 - **Formatting & CI enforcement (`1e0d760`):** Ran `ruff format app/errors.py` (1 file reformatted; 26 files formatted) and added `ruff format --check .` next to `ruff check .` in `.github/workflows/ci.yml`.
 - **PostgreSQL 17.12 alignment (`1e0d760`):** The project owner confirmed that the hosted Supabase dev project reports `SHOW server_version` = **`17.12`** (2026-12-03). Updated `compose.yaml`, `.github/workflows/ci.yml`, and `README.md` to record this confirmation while keeping `postgres:17-alpine`. Measured local container version via `docker exec gv-api-postgres psql -U gv_dev -d grainvision_dev -Atc 'SHOW server_version'` → **`17.12`** (exact match).
 - **Secret-hygiene test scoping (`5ec198d`):** Scoped `tests/test_secret_hygiene.py` to scan `git ls-files` (and skip `.venv*` directories) after B1/B3 caught a false positive on the compiled binary `.venv-verify/bin/ruff` when running pytest from a temporary `.venv-verify` inside the repo.
-- **Publication status:** **Not published.** Remote `PhilRice-Group-N/api-server` has no branches yet, and the initial publication workflow awaits an owner decision.
+- **Publication status (at the time of this section):** not yet published. Superseded by "Publication and Remote CI" below.
 
 ### Final Validation Results (Part B, executed against `5ec198d`)
 
@@ -157,14 +157,24 @@ Implemented the authorized **WG-1 backend foundation** (`GV-ARCH-03`, backend po
 ## Known Issues and Limitations
 
 - **PostgreSQL 17.12 alignment (confirmed):** Hosted Supabase dev project confirmed on PostgreSQL **17.12** (2026-12-03); local `compose.yaml` (`postgres:17-alpine`, measured `17.12`) and `.github/workflows/ci.yml` match major version 17.
-- **Remote CI not yet run / unpublished:** `.github/workflows/ci.yml` has not executed on GitHub Actions because `feat/backend-foundation` is not published yet (remote `PhilRice-Group-N/api-server` has no branches yet and awaits an owner decision on initial publication).
+- **Remote CI:** ran after publication and succeeded on both branches (see "Publication and Remote CI").
 - **Independent Codex review pending:** AGY self-validation and Claude planner recheck on `3f38945` are complete; independent Codex review has not yet been performed.
 - **Starlette TestClient warning:** Starlette `1.10.0` emitted one `StarletteDeprecationWarning` regarding `httpx` vs `httpx2` during `pytest`; all 25 tests passed.
+
+## Publication and Remote CI (2026-12-03, recorded by Claude)
+
+- **Owner decision:** publish the reviewed WG-1 commits as the initial history of `main` (the remote repository was empty, so no pull request target existed), and also as `feat/backend-foundation`. No artificial commits, no force-push, no visibility or permission changes.
+- **Planner recheck on `5ec198d` before push:** `ruff check .` passed; `ruff format --check .` reported 26 files already formatted; `pytest` gave 25 passed, 1 warning; Alembic upgrade on SQLite and local PostgreSQL left only `alembic_version`, and downgrade succeeded; local `SHOW server_version` = `17.12`; image `gv-api-server:wg1` has no `torch` and runs as uid 999. The live `/v1/health` up/stopped/restarted check was re-run by the Planner on `3f38945` and by AGY on `5ec198d` (B5); the only application-code change after `3f38945` is formatting in `app/errors.py`.
+- **Remote branches:** `main` → `5ec198d`, `feat/backend-foundation` → `5ec198d`.
+- **GitHub Actions** (workflow `CI`, both jobs `lint-and-test` and `docker-build` successful):
+  - `main` push: [run 47035957035](https://github.com/PhilRice-Group-N/api-server/actions/runs/47035957035) — success; Ruff lint and format check passed; `25 passed, 1 warning`; `torch_absent=ok`.
+  - `feat/backend-foundation` push: [run 47035957475](https://github.com/PhilRice-Group-N/api-server/actions/runs/47035957475) — success.
+- **Review status:** Self-validated (AGY) and Planner-rechecked (Claude). **Independent Codex review: pending.** Gate 0 and Gate 1 are **not** passed.
 
 ## Remaining Work
 
 1. Independent Codex review/audit of `api-server` `feat/backend-foundation` (`3f38945`..`5ec198d`).
-2. Owner decision on initial publication of `PhilRice-Group-N/api-server` (and remote CI verification).
+2. Owner review of the published WG-1 code. Later milestones (M1 onward) go through pull requests into `main`; WG-1 itself was published directly as the repository's initial history by owner decision.
 3. Resolution of pending Gate 0 database decisions before authorizing WG-2 (`M1`–`M3`).
 
 ## Related Architecture Documents
