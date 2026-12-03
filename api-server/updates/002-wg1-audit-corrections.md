@@ -7,14 +7,14 @@
 | **Date** | `2026-12-03` |
 | **Source Repository** | `PhilRice-Group-N/api-server` |
 | **Contributor** | AGY (Implementer) |
-| **GitHub Issue / PR** | [`PhilRice-Group-N/api-server#1`](https://github.com/PhilRice-Group-N/api-server/pull/1) (open, not merged) |
-| **Branch** | `fix/wg1-audit-findings` (branched from `origin/main` `5ec198db24d1dd245147d02e2e2bd4f93b223edc`) |
-| **Source Commit SHA(s)** | `86fe43a207d30db8ed676f675a77b99854909fb1` (initial correction pass); `17afe36bbe673ca7f24b0d69c991dba71e005efd` (GV-A01 query/libpq override hardening & GV-A03 symlink isolation); `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` (GV-A01 strict loopback-only policy & GV-A03 dirfd-anchored traversal) |
+| **GitHub Issue / PR** | [`PhilRice-Group-N/api-server#1`](https://github.com/PhilRice-Group-N/api-server/pull/1) (**MERGED** `2026-12-03T06:30:57Z` into `main` at merge commit `a79432e7a680da297793b37fd967c46793bbfd98`) |
+| **Branch** | `fix/wg1-audit-findings` (branched from `origin/main` `5ec198db24d1dd245147d02e2e2bd4f93b223edc`; merged into `main` at `a79432e7a680da297793b37fd967c46793bbfd98`) |
+| **Source Commit SHA(s)** | `86fe43a207d30db8ed676f675a77b99854909fb1` (initial correction pass); `17afe36bbe673ca7f24b0d69c991dba71e005efd` (GV-A01 query/libpq override hardening & GV-A03 symlink isolation); `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` (GV-A01 strict loopback-only policy & GV-A03 dirfd-anchored traversal — owner-approved commit); `a79432e7a680da297793b37fd967c46793bbfd98` (PR #1 merge commit on `main`) |
 | **Related Blueprint Objective** | `DO-3.1` / `BE-OBJ-01` |
 | **Related GV Task** | `GV-ARCH-03` (WG-1 Foundation — targeted audit correction cycle) |
-| **Authoritative Approval Records** | Historical grant [`011`](../plans/011-platform-and-wg1-approval-record.md) (`0fed6d1a9f2ea82267ec2bb74417f271e4e4cfa9`, preserved); Final WG-1 Human Approval Record [`020`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/b33af3cfec96edbe9140cd7ffb41082d9455ebbd/api-server/plans/020-wg1-final-human-approval-record.md) (`b33af3c`, explicit owner approval of `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` for WG-1 / M0 only) |
-| **Independent Audit References** | Codex [`012`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/99d4b8504c671d7703f973aa5fe4671f60b6b2af/api-server/plans/012-wg1-independent-audit.md) & register [`015`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/99d4b8504c671d7703f973aa5fe4671f60b6b2af/api-server/plans/015-foundational-audit-reconciliation.md) (`99d4b85`); Codex [`017`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/9e9e9cb204e2cc80aa8e342cfcbba07d94b4ff16/api-server/plans/017-wg1-audit-corrections-reverification.md), [`017` focused/traceability](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/9e9e9cb204e2cc80aa8e342cfcbba07d94b4ff16/api-server/plans/017-codex-focused-reverification.md), [`017` addendum](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/9e9e9cb204e2cc80aa8e342cfcbba07d94b4ff16/api-server/plans/017-wg1-audit-corrections-reverification-addendum.md), [`018`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/9e9e9cb204e2cc80aa8e342cfcbba07d94b4ff16/api-server/plans/018-wg1-final-targeted-reverification.md) (`9e9e9cb`); and Final Independent Closure Report [`019`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/7365285b32b3cef012831d0a50aa900e0fd719d5/api-server/plans/019-wg1-independently-verified-closures.md) (`7365285`) |
-| **Status** | `Independently verified` (**PASS WITH NON-BLOCKING FINDINGS** by Codex `019` at `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8`) and **Owner-approved for WG-1 / M0** (`020`); backend PR #1 open and unmerged pending manual merge by owner |
+| **Authoritative Approval Records** | Historical grant [`011`](../plans/011-platform-and-wg1-approval-record.md) (`0fed6d1a9f2ea82267ec2bb74417f271e4e4cfa9`, preserved); Final WG-1 Human Approval Record [`020`](../plans/020-wg1-final-human-approval-record.md) (explicit owner approval of `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` for WG-1 / M0 only) |
+| **Independent Audit References** | Codex [`012`](../plans/012-wg1-independent-audit.md) & register [`015`](../plans/015-foundational-audit-reconciliation.md); Codex [`017`](../plans/017-wg1-audit-corrections-reverification.md), [`017` focused/traceability](../plans/017-codex-focused-reverification.md), [`017` addendum](../plans/017-wg1-audit-corrections-reverification-addendum.md), [`018`](../plans/018-wg1-final-targeted-reverification.md); and Final Independent Closure Report [`019`](../plans/019-wg1-independently-verified-closures.md) |
+| **Status** | **Merged & Closed for WG-1 / M0** — `Independently verified` (**PASS WITH NON-BLOCKING FINDINGS** by Codex `019` at `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8`), **Owner-approved** (`020`), merged to `api-server` `main` (`a79432e7a680da297793b37fd967c46793bbfd98`), and verified green on `main` CI ([`47050627578`](https://github.com/PhilRice-Group-N/api-server/actions/runs/47050627578)) |
 
 ---
 
@@ -22,7 +22,7 @@
 
 Implemented the targeted WG-1 audit corrections for Codex findings **GV-A01**, **GV-A02**, **GV-A03**, **GV-A04**, and CI evidence gap **E-012-2** on top of `api-server` `5ec198db24d1dd245147d02e2e2bd4f93b223edc` across three sequential commits (`86fe43a` → `17afe36` → `d0db14d`). Scope remained strictly within WG-1: no M1 or domain tables/models/migrations, no Auth/Supabase/JWT code, and no hosted Supabase connections were added or executed.
 
-### Final Independent Closure Table (per Codex [`019`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/7365285b32b3cef012831d0a50aa900e0fd719d5/api-server/plans/019-wg1-independently-verified-closures.md) at `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8`)
+### Final Independent Closure Table (per Codex [`019`](../plans/019-wg1-independently-verified-closures.md) at `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8`)
 
 Verdict: **PASS WITH NON-BLOCKING FINDINGS.**
 
@@ -48,7 +48,7 @@ Verdict: **PASS WITH NON-BLOCKING FINDINGS.**
 
 ### Pass 3 — Final Targeted Two-Finding Corrections (`d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8`)
 
-Addresses the two remaining independent findings reproduced by Codex in [`018`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/9e9e9cb204e2cc80aa8e342cfcbba07d94b4ff16/api-server/plans/018-wg1-final-targeted-reverification.md) against `17afe36bbe673ca7f24b0d69c991dba71e005efd`:
+Addresses the two remaining independent findings reproduced by Codex in [`018`](../plans/018-wg1-final-targeted-reverification.md) against `17afe36bbe673ca7f24b0d69c991dba71e005efd`:
 
 - **GV-A01 — Strict local-only PostgreSQL test destination policy (`tests/pg_isolation.py`, `tests/test_postgres_isolation.py`, `README.md`):**
   - Removed `GV_TEST_POSTGRES_ALLOWED_HOSTS` completely. Only loopback TCP hosts (`127.0.0.1`, `::1`, `localhost`) are accepted for both maintenance and disposable test database URLs, regardless of `CI` or environment variables.
@@ -92,6 +92,13 @@ Addresses the two remaining independent findings reproduced by Codex in [`018`](
 
 ## Testing Results
 
+### Post-Merge `main` CI Verification (`a79432e7a680da297793b37fd967c46793bbfd98`)
+
+- **GitHub Actions CI (`push` to `main`):** Run [`47050627578`](https://github.com/PhilRice-Group-N/api-server/actions/runs/47050627578) — **`success`** (`2026-12-03T06:31:00Z`)
+  - `lint-and-test` ([`144061350863`](https://github.com/PhilRice-Group-N/api-server/actions/runs/47050627578/job/144061350863)): `success` — Ruff lint `All checks passed!`, Ruff format `28 files already formatted`, pytest `80 passed, 1 warning in 3.21s` (SQLite WAL + PostgreSQL 17).
+  - `docker-build` ([`144061351191`](https://github.com/PhilRice-Group-N/api-server/actions/runs/47050627578/job/144061351191)): `success` — `container_uid=999`, `torch_absent=ok`.
+- **Ancestry verification:** Confirmed `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` is an ancestor of `origin/main` (`a79432e7a680da297793b37fd967c46793bbfd98`).
+
 ### Pass 3 — Final Verification & Self-Validation (`d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8`)
 
 - **AGY Self-Validation:**
@@ -99,11 +106,11 @@ Addresses the two remaining independent findings reproduced by Codex in [`018`](
   - `pytest -v` → **80 passed, 0 skipped, 0 failed** (`pytest -v -m "not postgres"` → **74 passed, 6 deselected**; `pytest -v -m postgres` → **6 passed, 74 deselected**)
   - Staged-index hygiene check (`pytest -v tests/test_secret_hygiene.py`) → **7 passed**
   - Container image build and runtime checks: `docker build` → exit 0; `id -u` → `container_uid=999`; `torch` check → `torch_absent=ok`
-- **Codex Independent Verification ([`019`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/7365285b32b3cef012831d0a50aa900e0fd719d5/api-server/plans/019-wg1-independently-verified-closures.md), `7365285`):**
+- **Codex Independent Verification ([`019`](../plans/019-wg1-independently-verified-closures.md), `7365285`):**
   - Independently reproduced Ruff clean (28 files), **74 non-PostgreSQL tests passed** (6 deselected, 1 Starlette warning), GV-A01 non-loopback/DNS/live-metadata refusals, and GV-A03 both parent-directory substitution timings.
   - Independently inspected GitHub Actions CI run [`47048406328`](https://github.com/PhilRice-Group-N/api-server/actions/runs/47048406328) at exact head `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` (`lint-and-test` [`144053846076`](https://github.com/PhilRice-Group-N/api-server/actions/runs/47048406328/job/144053846076): `success`, hash-locked install + **80 passed** including 6 PostgreSQL 17.12 tests; `docker-build` [`144053845737`](https://github.com/PhilRice-Group-N/api-server/actions/runs/47048406328/job/144053845737): `success`, UID 999, `torch` absent).
   - Final independent verdict: **PASS WITH NON-BLOCKING FINDINGS**. (Note: historical live PostgreSQL outage/recovery `200 → 503 → 200` remains AGY self-validation only.)
-- **Final Human Approval:** Recorded verbatim in [`020-wg1-final-human-approval-record.md`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/b33af3cfec96edbe9140cd7ffb41082d9455ebbd/api-server/plans/020-wg1-final-human-approval-record.md) for WG-1 / M0 at `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` only.
+- **Final Human Approval:** Recorded verbatim in [`020-wg1-final-human-approval-record.md`](../plans/020-wg1-final-human-approval-record.md) for WG-1 / M0 at `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` only.
 
 ### Pass 2 — Preserved Evidence (`17afe36bbe673ca7f24b0d69c991dba71e005efd`, independently reviewed in Codex `018`)
 
@@ -124,15 +131,17 @@ Addresses the two remaining independent findings reproduced by Codex in [`018`](
 - `fastapi.testclient.TestClient` emits one upstream `StarletteDeprecationWarning` (`Using httpx with starlette.testclient is deprecated; install httpx2 instead`).
 - GitHub Actions logs a runner annotation regarding Node.js 20 deprecation on `actions/checkout@v4` and `actions/setup-python@v5`.
 - `tests/test_secret_hygiene.py` is intentionally a limited-pattern repository hygiene sample (five signature regexes plus `.env` and `.env.*` except `.env.example`), not a comprehensive secret-scanning guarantee.
-- As noted in Codex `017`/`019`, a malformed database URL with an accepted scheme (`sqlite:`/`postgresql+psycopg:`) can still reach SQLAlchemy URL parsing outside the tested Pydantic validation paths; this minor caveat is tracked before credential-bearing M1 use.
-- Local non-CI test runs retain a default loopback Compose maintenance URL (`127.0.0.1:55432/postgres`) when `GV_TEST_POSTGRES_ADMIN_URL` is unset (CI requires explicit configuration; governed by Owner Decision `020` #4).
+- As noted in Codex `017`/`019`, a malformed database URL with an accepted scheme (`sqlite:`/`postgresql+psycopg:`) can still reach SQLAlchemy URL parsing outside the tested Pydantic validation paths; this minor **GV-A04 engine-parsing caveat** remains tracked as a required consideration before credential-bearing M1 use.
+- **Flagged local PostgreSQL fallback policy discrepancy:** Local non-CI test runs in `tests/pg_isolation.py` retain an automatic loopback Compose maintenance default (`127.0.0.1:55432/postgres`) when `GV_TEST_POSTGRES_ADMIN_URL` is unset (CI requires explicit configuration). Owner Decision `020` #4 authorizes local PostgreSQL fallback testing *"only when explicitly configured"*, while `020` #5/#6 approve `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` and accept `019`'s non-blocking limitations. Flagged for explicit owner clarification without silently altering code or approval records.
 - Live PostgreSQL outage/recovery (`200 → 503 → 200` on a disposable container) remains AGY self-validation; CI exercised the disposable PostgreSQL 17.12 lifecycle, sentinel, and cleanup tests.
 - Hosted Supabase connections, M1 domain tables, and Auth/JWT verification were intentionally not executed (out of scope for WG-1).
 
 ## Remaining Work
 
-- Manual merge by the Project Owner of approved backend PR #1 (`d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8`) and the WG-1 documentation PRs (#3 and #5).
-- M1 implementation, hosted Supabase initialization, and Gate 0 / Gate 1 remain unauthorized and open.
+- **WG-1 / M0 is closed** on `api-server` `main` (`a79432e7a680da297793b37fd967c46793bbfd98`, `main` CI [`47050627578`](https://github.com/PhilRice-Group-N/api-server/actions/runs/47050627578) passed).
+- Owner clarification on the flagged local PostgreSQL fallback policy discrepancy (`020` #4 vs. retained automatic loopback default in `tests/pg_isolation.py`), if an explicit-only local variable is preferred in a future PR.
+- Address the tracked `GV-A04` engine-parsing caveat prior to credential-bearing M1 use.
+- M1 implementation, hosted Supabase initialization, and Gate 0 / Gate 1 remain unauthorized and open (unfinished M1 design `016` remains preserved on open PR #2 / `docs/foundational-audit-reconciliation`).
 
 ## Related Architecture Documents
 

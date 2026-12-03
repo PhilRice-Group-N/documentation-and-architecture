@@ -2,7 +2,7 @@
 
 Technical documentation, database design references, feature plans, and development updates for the GrainVision backend service.
 
-- **Source Repository:** `PhilRice-Group-N/api-server` *(WG-1 baseline `5ec198d` on `main`; PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1) at `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` independently verified by Codex `019` with non-blocking findings and owner-approved in [`020`](plans/020-wg1-final-human-approval-record.md); manual merge pending)*
+- **Source Repository:** `PhilRice-Group-N/api-server` *(WG-1 / M0 **merged & closed** on `main` at `a79432e7a680da297793b37fd967c46793bbfd98` via PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1), containing owner-approved commit `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8`; independently verified by Codex [`019`](plans/019-wg1-independently-verified-closures.md) with non-blocking findings, owner-approved in [`020`](plans/020-wg1-final-human-approval-record.md), `main` CI [`47050627578`](https://github.com/PhilRice-Group-N/api-server/actions/runs/47050627578) passed)*
 - **Approval & Verification Index:** [`APPROVALS.md`](APPROVALS.md) (authoritative decisions in [`plans/011`](plans/011-platform-and-wg1-approval-record.md) and [`plans/020`](plans/020-wg1-final-human-approval-record.md); **M1 is not authorized**)
 - **Primary Contributor:** Backend Developer (with support from AI Engineer, Frontend Developer, and Shared Edge for integration)
 - **Related Blueprint Objectives:** `GO-03` (`DO-3.1`, `DO-3.2`), `BE-OBJ-01`–`BE-OBJ-06`, `GV-ARCH-03`, `GV-API-01`–`GV-API-03`

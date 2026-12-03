@@ -11,11 +11,10 @@ See [`../APPROVALS.md`](../APPROVALS.md) for the central approval and verificati
 | Item | Status |
 |---|---|
 | GrainVision domain tables implemented | **Zero domain tables** in the WG-1 migration chain (`0000_baseline` creates `alembic_version` only on tested SQLite and disposable PostgreSQL) |
-| M0 empty local baseline (`APP-01`, `SB-07`; [`011`](../plans/011-platform-and-wg1-approval-record.md) `0fed6d1`, [`020`](../plans/020-wg1-final-human-approval-record.md)) | **Independently verified (PASS WITH NON-BLOCKING FINDINGS)** by Codex [`019`](https://github.com/PhilRice-Group-N/documentation-and-architecture/blob/7365285b32b3cef012831d0a50aa900e0fd719d5/api-server/plans/019-wg1-independently-verified-closures.md) and **Human-approved** in [`020`](../plans/020-wg1-final-human-approval-record.md) at `d0db14d` (PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1), manual merge pending) |
+| M0 empty local baseline (`APP-01`, `SB-07`; [`011`](../plans/011-platform-and-wg1-approval-record.md) `0fed6d1`, [`020`](../plans/020-wg1-final-human-approval-record.md)) | **Merged & Closed for WG-1 / M0** — **Independently verified (PASS WITH NON-BLOCKING FINDINGS)** by Codex [`019`](../plans/019-wg1-independently-verified-closures.md) and **Human-approved** in [`020`](../plans/020-wg1-final-human-approval-record.md) at `d0db14d`; merged to `main` via PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1) at `a79432e7a680da297793b37fd967c46793bbfd98` (`main` CI [`47050627578`](https://github.com/PhilRice-Group-N/api-server/actions/runs/47050627578) passed) |
 | Platform: PostgreSQL central + SQLite edge (PD-01); producer-generated UUIDs (PD-05); science only in `grainvision_core` (PD-06) | **Human-approved** |
 | Supabase as shared dev database (SB-01); Supabase Auth (SB-02); private Supabase Storage (SB-03); no direct browser access (SB-04); Alembic-only migrations (SB-07); new keys + asymmetric JWT (SB-08) | **Human-approved** |
 | Docker PostgreSQL for local development and tests (OD-B07) | **Human-approved** |
-| M0 empty Alembic baseline, local disposable database only (WG-1) | **Implementation-authorized** — not yet implemented |
 | The 19 Gate 1 tables, the 10 Gate 3A tables, all columns and constraints | **PROPOSED** — awaiting approval; revision 3 not independently re-verified; Supabase changes not independently reviewed |
 | Hosted Supabase migrations, role creation, research-data upload | **Not authorized** |
 
