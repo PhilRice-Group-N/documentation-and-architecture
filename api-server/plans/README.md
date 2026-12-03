@@ -1,0 +1,20 @@
+# API Server — Implementation Plans
+
+Lightweight technical plans supplementing GitHub Issues for `api-server`.
+
+- **Source Repository:** `PhilRice-Group-N/api-server`
+- **Responsible Contributors:** Backend Developer (and AI planning/implementation agents)
+- **Template to Use:** [`../../templates/implementation-plan.md`](../../templates/implementation-plan.md)
+- **Recommended Filenames:** `NNN-short-feature-name.md` or `issue-<number>-short-name.md` (e.g., `001-fastapi-scaffold-and-alembic.md`, `002-durable-inference-job-queue.md`)
+
+## What Belongs Here
+
+- Feature implementation plans (e.g., `GV-ARCH-03`, `GV-API-01`, `GV-API-02`, `GV-API-03`)
+- Database schema and migration change plans
+- API endpoint and security design proposals
+- Backend bug-fix and failure-recovery plans
+- Integration plans for `grainvision_core` updates or `edge-client` sync
+
+## Notes
+
+- GitHub Issues in `api-server` remain the primary task tracker. Link every plan to its GitHub issue, `project-blueprint` objective, and `GV-*` task ID.

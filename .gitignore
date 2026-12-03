@@ -1,0 +1,87 @@
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+*secret*
+
+# Private research datasets & large media artifacts
+datasets/raw/
+datasets/private/
+*.tif
+*.tiff
+*.bmp
+*.raw
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.parquet
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+
+# AI model weights & checkpoints
+*.pt
+*.pth
+*.onnx
+*.bin
+*.safetensors
+*.ckpt
+*.pb
+*.tflite
+*.engine
+*.ncnn
+
+# Database files & dumps
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sql.gz
+*.dump
+
+# Node / JS
+node_modules/
+.npm/
+.pnpm-store/
+dist/
+build/
+.vitepress/cache/
+.vitepress/dist/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Local orchestration & agent scratch metadata
+.orchestration/
+.worktrees/
+.claude/
+.codex/
+.gemini/
+*.log
