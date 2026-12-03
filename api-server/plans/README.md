@@ -18,3 +18,10 @@ Lightweight technical plans supplementing GitHub Issues for `api-server`.
 ## Notes
 
 - GitHub Issues in `api-server` remain the primary task tracker. Link every plan to its GitHub issue, `project-blueprint` objective, and `GV-*` task ID.
+
+## Plan Index
+
+| Plan | Status |
+|---|---|
+| [`001-predecessor-schema-analysis.md`](001-predecessor-schema-analysis.md) — predecessor Supabase schema inventory and GrainVision gap analysis | PROPOSED — AWAITING INDEPENDENT REVIEW |
+| [`002-database-schema-plan.md`](002-database-schema-plan.md) — proposed GrainVision database schema, ERDs and migration roadmap | PROPOSED — AWAITING INDEPENDENT REVIEW |
