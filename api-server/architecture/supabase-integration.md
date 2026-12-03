@@ -21,7 +21,8 @@ Supabase gives the team three things: a hosted PostgreSQL for **shared developme
 | Check | Status |
 |---|---|
 | Project exists, ref `rorrrqisjaaskztsdcdx` | Reported by owner; **not verified** by an agent (no authenticated access) |
-| Name, region, plan, Postgres major version | **Unknown** — record here when verified; Docker PostgreSQL must then be pinned to the same major version |
+| PostgreSQL version | **17.12**: the owner ran `SHOW server_version;` on 2026-12-03. Local Docker and CI use `postgres:17-alpine`, measured locally at 17.12, so the major version matches |
+| Name, region, plan | **Unknown**: record here when verified |
 | Settings in "What to Configure" below | **Unknown** — to be confirmed by the owner in the dashboard |
 | Supabase CLI / MCP | Not installed or connected. Not needed for WG-1. Read-only metadata inspection could use the Supabase MCP server or CLI with a personal access token **only after** the owner authorizes it; never for migrations (SB-07) |
 
