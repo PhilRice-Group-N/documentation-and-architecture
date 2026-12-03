@@ -1,0 +1,64 @@
+# 013 — Database revision 3 independent final verification
+
+**Auditor:** Codex, independent reviewer · **Date:** 2026-12-03  
+**Verdict:** VIABLE WITH REQUIRED REVISIONS
+
+Revision 3 substantially resolves the prior issues. Three corrections remain in the capture, analysis and research specifications. They block their respective later slices. M1 can be scoped separately once the identity and permission findings in [014](014-supabase-and-m1-readiness-audit.md) are resolved.
+
+## Evidence and revision boundaries
+
+- Blueprint requirements `4cc303d8baee68ce56d3505f91c78cf3b560929d`. Reviewed AGENTS, README, objectives including DO-1.1–1.4, DO-2.2–2.4 and DO-3.1–3.2, backend and QA guides, architecture, contracts, ADR-2/3/5 and decision/gate registers. The local remote-tracking tip matches. Live GitHub verification was unavailable, as recorded in [012](012-wg1-independent-audit.md).
+- Original assessment target `d00cd60a00a57d5574f65bcfe0fc959ec3b1ad58`, re-verification target `8ca7b63541923ecb513e71e071b2192dce25cde3`, and independent comparison base `fc77448befabbf013ba97e64d3b1ba0edba88f23`. Revision 3 was read at `8a012f2f9f91811759b14c21c0f5eff643b12c7b`.
+- Actual planning files reviewed under `api-server/plans/`: `001-predecessor-schema-analysis.md`, `002-database-schema-plan.md`, `003-backend-architecture-plan.md`, `004-backend-implementation-roadmap.md`, `005-codex-viability-review.md`, `006-planning-reconciliation.md`, `007-codex-final-verification.md`, `008-gate-0-decision-guide.md`, `009-backend-implementation-readiness.md`, `010-supabase-integration-plan.md` and `011-platform-and-wg1-approval-record.md`. The predecessor inventory was used as historical evidence from 001/005. This review did not re-audit the predecessor forks.
+- Used `git diff fc77448 8a012f2 -- api-server/plans/` and `git show 8a012f2:<path>` to evaluate revision 3 itself. Compared those results with plan 010 at `ee34107d97029a2bc4d77487cb028f65aaa287f4`, approval record `0fed6d1a9f2ea82267ec2bb74417f271e4e4cfa9`, and current consolidated specifications at `705402aa431209c7e5323152d671bcf9b30a1363`, with update branch `d50cb94b23b2ae3d69bcf33f7f0ca99be97de6b0`. Supabase changes are assessed as a subsequent overlay. The update adds evidence and version alignment and leaves the proposed scientific table definitions intact.
+- Ran two read-only scalar SQL expressions via Python's in-memory SQLite to check the rounded clock and SQL NULL behavior. No domain DDL, scientific inference, research validation or hardware test was executed.
+
+## Revision 3 correction checks
+
+| Prior finding | Status | Verified text and residual issue |
+|---|---|---|
+| CX-R01 | CLOSED | 002 §10.3 and 003 §8.5 both place the decisive time check after the lock. The boundary is live `>` versus expired `<=`. The historical SQLite example reproduced cast `1796256000003` and round `1796256000004`. |
+| CX-R02 | CLOSED | 002 §10.3 and 003 §8.4 couple the attempt update to a single successful fenced transition and recover an uncertain publish using the reserved run's seal. 004 WG-6 calls for fault tests. The executable implementation should follow the prose control flow. SQL sketches in 003 §8.3 still depict successive statements, so their comments and prose must be carried into the transaction logic. |
+| CX-R03 | CLOSED | 002 §§7.E and 11.2, 003 §5.5 and 004 WG-2 protect the seal itself, fence late children, specify sealed streaming and cover update/delete and SQLite replacement. PostgreSQL should verify the applicable operations under its own syntax and grants. |
+| CX-R04 | CLOSED | 002 §§7.D–E and 8.1 place the parent ID and owner run in a composite FK with a service guard for the declared Stage-1 source. The count derives from the run's measurement rows and partitions into eligible and excluded, including the conditioned case. WG-2 requires a reused-parent/new-chalk fixture. Whether to use conditioned masks remains OD-04. |
+| CX-R05 | CLOSED | 002 §7.J and 003 §9.2 serialize receipt lookup and first mutations by device, define explicit null IDs and sorted assets in the canonical hash, enforce per-pair/per-run receipt uniqueness and echo the original receipt with durability flags. OD-16 and OD-17 stay open. |
+| CX-R06 | CLOSED | 003 §§6.2–6.3 and 7.3 allow an assigned adjudicator to retrieve original assets only through the assignment-scoped route. Authorization precedes feature availability, including 501 responses. 004 WG-12 carries the test. |
+| CX-R07 | PARTIALLY CLOSED | 002 §7.C and 003 §§7.2 and 9.2 define authenticated creator and same-creator re-registration. The CHECK accepts a missing capture device in one edge case. See GV-B01. |
+| CX-R08 | PARTIALLY CLOSED | 002 §11.2 adds per-table transitions and SQLite recursive delete-trigger protection. Its attempt rule conflicts with successful and expired completion. See GV-B02. |
+| CX-R09 | CLOSED | 002 §11.3 and 004 WG-11 require a shared exclusive maintenance lock for backup and purge, offline GC, and restore verification against `purged_at`. A hosted implementation needs a lock shared by all maintenance entry points and evidence from DB plus bucket restore. OD-10 still owns retention and withdrawal policy. |
+
+## Thirteen previously partial findings
+
+| Finding | Status | Disposition and evidence |
+|---|---|---|
+| CX-05 | CLOSED | 002 §§7.E and 11.2 and 003 §§5.5/7.2 give seal triggers, frozen bytes and no mutation grant. Verify at M3. |
+| CX-06 | PARTIALLY CLOSED | 002 §§7.D–E constrain publication and the conditioned parent; §7.I still lacks a predicted-instance ownership rule on match import. See GV-B03. |
+| CX-07 | CLOSED | 002 §10.3 and 003 §§8.3–8.5 define the fence/uncertain outcome. Attempt-field semantics remain GV-B02, distinct from the transaction fence itself. |
+| CX-08 | CLOSED | 002 §7.J and 003 §9.2 define serialization, canonical digest, scoped receipts, durable replay/quarantine. M4 dual-engine race tests remain implementation evidence. |
+| CX-09 | AWAITING HUMAN DECISION | 002 §12 and 003 §9.2 support pre-provisioned lots. OD-16 owns new offline lots and calibration event behavior before the relevant sync milestone. |
+| CX-10 | AWAITING HUMAN DECISION | 003 §§6–7 and WG-4 specify rotation, expiry, revocation and ownership. OD-17 reconciles signed-token wording with the proposed bearer verifier. Creator persistence has a separate M2 correction in GV-B01. |
+| CX-11 | CLOSED | 003 §§6.2–6.3/7.3 and WG-12 align scoped image access, deny-by-default prediction reads and authorization before 501. Demonstrate with a route inventory at Gate 3A. |
+| CX-12 | AWAITING HUMAN DECISION | 002 §§7.H–I now require at least two eligible original submissions, explicit adjudication input rows and a frozen reference snapshot. OD-18 owns abstention and mask protocol before Gate 3A. |
+| CX-14 | CLOSED | 002 §§11.1/11.3 require directory fsync, SQLite online backup, offline GC and the common backup/purge lock. OD-10 remains a policy decision before purge and research backup operation. |
+| CX-15 | PARTIALLY CLOSED | 002 §§6/11.2 adds the per-table transitions and guards against SQLite REPLACE. Apply GV-B02 before M3. |
+| CX-16 | CLOSED | 002 §§7.J/13 align optional calibration-device cardinality and partial unique receipt constraints with the ERD. |
+| CX-21 | AWAITING HUMAN DECISION | 002 §§7.D–E/8.2a explicitly counts conditioned rows and retains dimensionless measures when calibration fails. OD-04 and OD-05/REC-4 own source-mask reuse and eligibility. |
+| CX-22 | CLOSED | 002 §7.H requires `reference_snapshot_sha256` and a manifest of exact run/configuration/reference inputs. The research tests must show reproducibility on later reference versions. |
+
+Counts for the targeted set: seven CLOSED and two PARTIALLY CLOSED among CX-R01–R09. Seven CLOSED, two PARTIALLY CLOSED and four AWAITING HUMAN DECISION among the previously partial findings. New or residual formal findings below: zero BLOCKER, three MAJOR, zero MINOR and zero SUGGESTION.
+
+## Findings
+
+| ID · severity · scope / repository | Location and evidence | Expected behavior, impact, correction and verification | Blocking milestone |
+|---|---|---|---|
+| GV-B01 · MAJOR · B / documentation-and-architecture | 002 §7.C `capture_sessions` and `database/data-dictionary.md` §7.C. With a non-null device creator, NULL capture `device_id` and `dataset_replay`, the three checks evaluate to true, UNKNOWN and true. The equality check alone allows the contradictory row. Reproduced the scalar result `(1, NULL, 1)`. | Require a capture device when a device created the session, and require the two device IDs to match. Without the explicit presence check, persisted attribution can contradict the API's ownership rule. On both engines reject NULL and mismatched device IDs for device-created sessions, permit the approved staff replay case, and exercise staff-created and second-device access denials. | M2 capture schema |
+| GV-B02 · MAJOR · B / documentation-and-architecture | 002 §§7.D/10.3/11.2, 003 §§8.3–8.5 and `database/constraints-and-scientific-integrity.md` §11.2. The transition table says `ended_at`, `outcome` and `error_message` all move from NULL to values in one statement. The dictionary makes `error_message` nullable, and successful publication and lease expiry close the attempt without supplying a message. | Specify outcome-specific message nullability. Close each attempt atomically once, allowing message-free successful and expiry outcomes as defined and preventing later mutation. A literal reading of the trigger table can reject normal completion and sweep. Verify that all outcomes close exactly one matching attempt on both engines, invalid second edits fail, and a lost fence has no effect. | M3 analysis/worker |
+| GV-B03 · MAJOR · B / documentation-and-architecture | 002 §7.I `instance_reference_matches` and consolidated `data-dictionary.md` §7.I. The reference side is pair-checked but `predicted_instance_id` is a plain FK with no stated check that the predicted instance belongs to the evaluated run's admissible prediction set. This residual was already called out in CX-06. | Bind the import to the evaluated sealed run, or its explicitly allowed conditioned prediction source when OD-04 is adopted. Otherwise a report can pair valid IDs across unrelated runs and change its measured population. Verify rejection of instances from another pair/run and define the expected conditioned case. | M5 / Gate 3A evaluation |
+
+## Scientific and milestone assessment
+
+The design retains genuine RGB–NIR capture and session provenance, distinct source assets and hashes, registration/QC and missing-input causes, artifact and configuration identity, and run-level calibration and execution provenance. A recorded incomplete capture supports an explicit invalid measurement. Genuine paired input is required for the supported Gate 1 quantification path. The design stores integer grain and clipped chalk pixel counts separately, enforces the exact `2 * chalky_pixels >= grain_pixels` rule, and distinguishes valid zero from invalid NULL with reason. Published evidence is immutable and versioned, with sealed exports and read-only threshold exploration. Count-based and projected-area metrics use separate denominators and comparable-scale pooling. Gravimetric grading stays outside the system. Additional defect modules remain proposals outside the chalkiness MVP. Computation stays in `grainvision_core`; database checks guard the stored result. Evaluator access is assignment-scoped and prediction-blind under the later Gate 3A workflow.
+
+The Supabase overlay removes `user_sessions`, changes the identity mapping and introduces hosted storage. It leaves the scientific contracts and planned evidence fields intact, while requiring explicit database privilege, artifact access and hosted backup verification before affected phases. Revision 3's original 20 MVP tables become 19 plus 10 research tables under the consolidated plan. See 014 for the M1 policy and role defects. Consolidation moves role creation from 010's historical M0 proposal to M1. M0 remains zero domain tables.
+
+Full schema approval requires the relevant technical corrections plus human decisions on table and protection proposals (PD-03, PD-04 and OD-15). M1 can receive a separate approval once its own identity scope is coherent. M2 owns capture/asset formats, creator provenance and cultivar/lot choices (OD-07/08 and relevant OD-15 items). M3 owns masks (OD-03), source masks (OD-04), eligibility (OD-05/REC-4), provenance enums (OD-14), core contract freeze and worker policy. M4 owns offline lot and device authentication decisions (OD-16/17). Research protocol, data rights, evaluator scope, additional defects and optics/hardware sign-offs remain with the named humans and advisers at their dependency gates. No gate or scientific outcome was validated by this planning review.
