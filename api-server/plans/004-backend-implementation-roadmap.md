@@ -1,7 +1,7 @@
 # 004 — Backend Implementation Roadmap (`api-server`)
 
 > **Status: PROPOSED — INDEPENDENTLY REVIEWED AND REVISED; AWAITING HUMAN APPROVAL.**
-> Revision 2 applies the accepted corrections from [`005`](005-codex-viability-review.md); see [`006`](006-planning-reconciliation.md). Corrections are tagged `[CX-nn]`.
+> Revision 2 applies the accepted corrections from [`005`](005-codex-viability-review.md); revision 3 applies the re-verification corrections (005 addendum). See [`006`](006-planning-reconciliation.md). Corrections are tagged `[CX-nn]` / `[CX-Rnn]`.
 > Planning document only. Nothing here is implemented. This roadmap does **not** create a new project backlog: every work group below is a slice of an existing `GV-*` task from the blueprint's [Acceptance Gates & Backlog](https://github.com/PhilRice-Group-N/project-blueprint) page, ordered by dependency. No calendar dates or durations are given.
 
 ## Metadata
@@ -14,7 +14,7 @@
 | **Project Blueprint Objective** | `DO-3.1`, `DO-3.2` (`BE-OBJ-01` … `BE-OBJ-06`); `DO-4.1` |
 | **Related GV Task IDs** | `GV-ARCH-03`, `GV-API-01`, `GV-API-02`, `GV-API-03`, `GV-TEST-01` (backend share) |
 | **Inputs** | [`002-database-schema-plan.md`](002-database-schema-plan.md), [`003-backend-architecture-plan.md`](003-backend-architecture-plan.md) |
-| **Status** | PROPOSED — REVISED AFTER INDEPENDENT REVIEW (r2); AWAITING HUMAN APPROVAL |
+| **Status** | PROPOSED — REVISED AFTER INDEPENDENT REVIEW AND RE-VERIFICATION (r3); AWAITING HUMAN APPROVAL |
 
 Role names follow the blueprint: Backend Developer (`L3`), AI Engineer (`L1` core / `L2` research), Frontend Developer (`L4`), Shared Edge Integration contact (`L5`), QA Tester. Named people are still pending (`G-02`).
 
@@ -87,7 +87,7 @@ Each work group lists: related objective, existing GV task, responsible role, de
 | Responsible | Backend Developer; AI Engineer reviews scientific `CHECK`s |
 | Dependencies | WG-1; `GV-ARCH-02` (`gv-kernel-v1.0` frozen); OD-03, OD-04, OD-05, OD-14, OD-15 `[CX-18]` |
 | Deliverable | ORM models and Alembic revisions R0–R5 from `002` §16 (20 tables incl. `run_seals`, scientific `CHECK`s with presence-first guards, partial indexes, append-only, column-limited and seal triggers for both engines, `db_now_ms()`, PostgreSQL role-grant script) |
-| DoD | `upgrade head` and `downgrade base` succeed on empty **and populated** SQLite (FKs on) and PostgreSQL; metadata/DB comparison clean; trigger and partial-index catalog matches the expected list after every revision; golden fixtures (`0%`, exact `50%`, `100%`, multi-spot, overlapping children at exactly 5/10, valid zero with an empty clipped mask, invalid/null, missing NIR, failed ECC, truncated kernel) insert through the publish path; each contradictory variant is rejected, including **one missing field at a time** on a valid row, valid with `chalky > grain`, invalid with `r_chalk = 0.0`, label disagreeing with `2*c >= g`, non-hex hash, matched row without IoU; `UPDATE`/`DELETE` on append-only tables and child inserts after a seal are rejected on both engines `[CX-02, CX-03, CX-05, CX-15]` |
+| DoD | `upgrade head` and `downgrade base` succeed on empty **and populated** SQLite (FKs on) and PostgreSQL; metadata/DB comparison clean; trigger and partial-index catalog matches the expected list after every revision; golden fixtures (`0%`, exact `50%`, `100%`, multi-spot, overlapping children at exactly 5/10, valid zero with an empty clipped mask, invalid/null, missing NIR, failed ECC, truncated kernel) insert through the publish path; each contradictory variant is rejected, including **one missing field at a time** on a valid row, valid with `chalky > grain`, invalid with `r_chalk = 0.0`, label disagreeing with `2*c >= g`, non-hex hash, matched row without IoU; `UPDATE`/`DELETE`/`REPLACE` on append-only tables (including `run_seals`), transitions outside the per-table allowed list, and child inserts after a seal are rejected on both engines; a conditioned Paradigm 2 fixture with a reused parent and a new chalk mask persists and summarizes correctly `[CX-02, CX-03, CX-05, CX-15, CX-R03, CX-R04, CX-R08]` |
 | QA verification | Gate 0: `QA-SCI-01`–`06` persistence side; migration logs |
 | Gate | Gate 0 |
 
@@ -135,7 +135,7 @@ Each work group lists: related objective, existing GV task, responsible role, de
 | Responsible | Backend Developer |
 | Dependencies | WG-2 |
 | Deliverable | `POST /v1/runs` enqueue with idempotency, request hashing and source-run validation; `db_now_ms()`; lock-then-fence claim, heartbeat, failure, sweeper and publish (`003` §8.3, `002` §10.3), each with its attempt mutation in the same transaction; worker loop exercised with `tests/fakes/fake_core.py` only `[CX-01, CX-07]` |
-| DoD | On **both** engines, the full test list in `002` §10.3 passes (equality at expiry, contention delays, stale generation, concurrent claims, old-worker failure racing a new claim, crash at every transition); killing the worker mid-run and restarting yields exactly one sealed run with the same `run_id` and one closed outcome per finished attempt; reanalysis with a new key creates a new `run_id`; the fake core cannot be enabled outside tests |
+| DoD | On **both** engines, the full test list in `002` §10.3 passes (equality at expiry, contention delays, stale generation, concurrent claims, old-worker failure racing a new claim, crash at every transition, `CHECK` violation after the fence, lost connection during `COMMIT`); a zero-row fenced update never mutates an attempt `[CX-R02]`; killing the worker mid-run and restarting yields exactly one sealed run with the same `run_id` and one closed outcome per finished attempt; reanalysis with a new key creates a new `run_id`; the fake core cannot be enabled outside tests |
 | QA verification | `QA-API-02`, `QA-API-03` (fixture level) |
 | Gate | Gate 1 |
 
@@ -171,7 +171,7 @@ Each work group lists: related objective, existing GV task, responsible role, de
 | Responsible | Backend Developer; Shared Edge contact builds the client side |
 | Dependencies | WG-4, WG-5; OD-16 (sample provisioning); WG-7 for bridge runs (WG-9b) |
 | Deliverable | **Gate 1:** `GET /v1/edge/samples`, `PUT /v1/edge/assets/{sha256}`, `POST /v1/edge/sync` (`capture_pair_upload` only; other event types `422`) with server-recomputed canonical digest, ownership checks, race-safe receipt insert, committed quarantine, echoing acknowledgement; `sync_conflicts` admin review routes. **WG-9b, Gate 2:** `POST /v1/edge/runs` and `GET /v1/edge/runs/{id}` with `inference_location = 'hybrid_host_api'` `[CX-08, CX-09]` |
-| DoD | Identical replay `200` with no new rows; different digest under the same key `409` with the quarantine committed; simultaneous identical submissions → one receipt; simultaneous conflicting submissions → one receipt + one quarantine; declared-vs-recomputed digest mismatch and altered asset list `422`; unknown sample `422 missing_dependency`; capture accepted before any run exists; asset hash mismatch `422`; a device cannot create sessions for, or add pairs to sessions of, another device, nor read runs for pairs it did not upload; acknowledgement only after commit and directory fsync |
+| DoD | Identical replay `200` with no new rows; different digest under the same key `409` with the quarantine committed; simultaneous identical submissions of the same new pair → one receipt and matching acknowledgements; simultaneous conflicting submissions → one receipt + one committed quarantine (on both engines, with per-device serialization) `[CX-R05]`; a staff-created session and a second device cannot be used through device routes `[CX-R07]`; declared-vs-recomputed digest mismatch and altered asset list `422`; unknown sample `422 missing_dependency`; capture accepted before any run exists; asset hash mismatch `422`; a device cannot create sessions for, or add pairs to sessions of, another device, nor read runs for pairs it did not upload; acknowledgement only after commit and directory fsync |
 | QA verification | `QA-API-04`; server side of `QA-API-05`; Gate 2 `QA-HW-01` provenance display |
 | Gate | Gate 1 (WG-9); Gate 2 (WG-9b) |
 
@@ -194,7 +194,7 @@ Each work group lists: related objective, existing GV task, responsible role, de
 | GV task | `GV-TEST-01` (backend share); evidence for `QA-INT-01` |
 | Responsible | Backend Developer; QA Tester verifies independently |
 | Dependencies | WG-4 … WG-8, the Gate 1 part of WG-9, WG-10 (not WG-9b) `[CX-18]` |
-| Deliverable | Complete dual-engine suites (`003` §13); restart-mid-run demonstration with a genuine pair and real artifact; backup/restore procedure (database snapshot first, then store; restore re-hashed) tested once; development update in `api-server/updates/` with exact SHAs |
+| Deliverable | Complete dual-engine suites (`003` §13); restart-mid-run demonstration with a genuine pair and real artifact; backup/restore procedure (database snapshot first, then store, under the maintenance lock shared with purge; restore re-hashed and missing files reconciled against `purged_at`) tested once `[CX-R09]`; development update in `api-server/updates/` with exact SHAs |
 | DoD | All `QA-API-01`–`07`, `QA-SCI-07` suites pass on both engines; `QA-INT-01` evidence recorded with repo SHAs, wheel and model SHA-256, restart log, observed counts and ratios, `inference_location`, export checksums; fixtures alone are **not** reported as a Gate 1 pass |
 | QA verification | QA Tester reproduces and records in `qa/test-reports/` |
 | Gate | Gate 1 |
@@ -207,7 +207,7 @@ Each work group lists: related objective, existing GV task, responsible role, de
 | Responsible | Backend Developer; AI Engineer (L2) owns the protocol and matching; Frontend builds `GV-WEB-03` |
 | Dependencies | WG-11; frozen evaluator and cultivar protocol; OD-09, OD-18, OD-B05; R6 migration |
 | Deliverable | Staff routes under `/v1/evaluation/*` (reference kernels, rating and adjudication assignments, agreement, matches import); evaluator routes under `/v1/evaluator/*` (blinded task and assets, submissions with `chalk_mask_status`, blinded adjudication bound to its input submissions) `[CX-11, CX-12]` |
-| DoD | Assigned blinded read contains zero AI fields; every unassigned read, asset and write → `403` with no disclosure and no write; every prediction-bearing route → `403` for raters and adjudicators (route inventory test); an adjudicator cannot adjudicate a kernel they rated; submissions and adjudications are immutable and versioned; replaying a disagreement with a third rater, an abstention and a later revision reproduces the original pre-adjudication kappa |
+| DoD | Assigned blinded read contains zero AI fields; every unassigned read, asset and write → `403` with no disclosure and no write; every prediction-bearing route → `403` for raters and adjudicators (route inventory test); an adjudicator cannot adjudicate a kernel they rated; an assigned adjudicator can read the pair's originals and nothing else; evaluators receive `403` (not `501`) on unimplemented prediction routes `[CX-R06]`; an adjudication requires its eligible original submissions in `adjudication_inputs`; submissions and adjudications are immutable and versioned; replaying a disagreement with a third rater, an abstention and a later revision reproduces the original pre-adjudication kappa |
 | QA verification | `QA-API-08` (two synthetic evaluators) |
 | Gate | Gate 3A |
 
@@ -267,7 +267,7 @@ Each handoff is recorded in `shared/integration/` using `templates/integration-h
 
 ## 5. Implementation Readiness Conditions (before AGY starts)
 
-1. Independent review (Codex) of plans 001–004 completed and reconciled in `006` ✔ (focused re-verification recorded in `005` addendum, if performed).
+1. Independent review (Codex) of plans 001–004 completed and reconciled in `006` ✔; focused re-verification recorded in the `005` addendum ✔; revision-3 corrections are **not yet independently re-verified** (the human may request one more focused pass).
 2. **Human approval** of the database plan (`002`) and backend architecture (`003`), recorded with the approving revision.
 3. WG-0 decisions that block WG-1 to WG-3 are recorded, or the human explicitly accepts the recommended defaults.
 4. `GV-ARCH-02` contract version for `gv-kernel-v1.0` is frozen or explicitly provisional (WG-2's R3 revision depends on it).

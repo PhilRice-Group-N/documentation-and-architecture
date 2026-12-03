@@ -1,7 +1,7 @@
 # 003 — GrainVision Backend Architecture Plan (`api-server`)
 
 > **Status: PROPOSED — INDEPENDENTLY REVIEWED AND REVISED; AWAITING HUMAN APPROVAL.**
-> Revision 2 applies the accepted corrections from [`005`](005-codex-viability-review.md); see [`006`](006-planning-reconciliation.md). Corrections are tagged `[CX-nn]`.
+> Revision 2 applies the accepted corrections from [`005`](005-codex-viability-review.md); revision 3 applies the corrections from Codex's focused re-verification (005 addendum). See [`006`](006-planning-reconciliation.md). Corrections are tagged `[CX-nn]` / `[CX-Rnn]`.
 > Planning document only. No `api-server` code exists yet. Every route, module, diagram and example below is **planned and unexecuted**; examples are **synthetic and illustrative**. This plan uses the database design in [`002-database-schema-plan.md`](002-database-schema-plan.md).
 
 ## Metadata
@@ -15,7 +15,7 @@
 | **Related GV Task IDs** | `GV-ARCH-03`, `GV-API-01`, `GV-API-02`, `GV-API-03`, `GV-TEST-01` |
 | **Baseline** | `project-blueprint` `4cc303d8baee68ce56d3505f91c78cf3b560929d`; master plan SHA-256 `2fcffd5f…dc00d` |
 | **Database plan** | `002-database-schema-plan.md` at commit `35e4c74ec91e9309463edd9fc13a70da4c1270a4` |
-| **Status** | PROPOSED — REVISED AFTER INDEPENDENT REVIEW (r2); AWAITING HUMAN APPROVAL |
+| **Status** | PROPOSED — REVISED AFTER INDEPENDENT REVIEW AND RE-VERIFICATION (r3); AWAITING HUMAN APPROVAL |
 
 ---
 
@@ -190,8 +190,8 @@ Start (work group WG-1 in `004`) with `main.py`, `config.py`, `errors.py`, `db/`
 | Enqueue run | One transaction: insert `job_queue` or return the existing row for the same key. |
 | Worker claim / heartbeat / failure | Short transactions that take the job row lock first, then decide on `db_now_ms()`; the claim inserts the attempt row and every terminal or retry transition closes it, in the same transaction `[CX-01, CX-07]`. Inference runs **outside** any transaction. |
 | Publish | One transaction, **lock and fence first** (002 §10.3): lock job row → fenced job update → close attempt → insert run, instances, measurements → verify summaries and publication guards → insert manifest/export asset rows → insert `run_seals` last → commit. |
-| Edge sync | Recompute the canonical payload digest, verify ownership and referenced blobs, then one transaction inserting entities and the inbox row; a unique-key race re-reads the winner; conflicts commit quarantine before replying `[CX-08]`. |
-| Reads, sweep, export | Read-only transactions; exports stream rows in pages. |
+| Edge sync | Recompute the canonical payload digest and verify referenced blobs; then one transaction that **first serializes per device** (PostgreSQL `SELECT … FROM devices WHERE id = :device FOR UPDATE`; SQLite `BEGIN IMMEDIATE`), then looks up the receipt, verifies ownership, inserts entities and finally the inbox row; conflicts commit quarantine before replying `[CX-08, CX-R05]`. |
+| Reads, sweep, export | Read-only transactions; kernel pages are cursor-paged; exports stream the **sealed bytes** from the blob store (§7.2) `[CX-R03]`. |
 
 ---
 
@@ -215,7 +215,8 @@ Start (work group WG-1 in `004`) with `main.py`, `config.py`, `errors.py`, `db/`
 | Enqueue runs | ✔ | ✔ | ✔ | | | via `/v1/edge/runs`, own pairs only |
 | Read runs, kernels, sweep, exports, run assets, benchmarks | ✔ | ✔ | ✔ | **403** | **403** | |
 | Create reference kernels and assignments (`/v1/evaluation/*`, staff namespace) | ✔ | ✔ | | **403** | **403** | |
-| Blinded task, assigned assets, submissions — own active assignment only | | | | ✔ | | |
+| Blinded task and submissions — own active rating assignment only | | | | ✔ | | |
+| Original RGB/NIR of the assigned pair (`/v1/evaluator/assets/{assignment_id}/…`) — own active assignment of either kind | | | | ✔ | ✔ | |
 | Blinded adjudication of a reference kernel — only when assigned as adjudicator for that pair, and never for a kernel the same person rated | | | | | ✔ | |
 | Agreement, evaluation-report import | ✔ | ✔ | | **403** | **403** | |
 | Resolve sync quarantine | ✔ | | | | | |
@@ -227,7 +228,7 @@ Each user has exactly one role; `evaluators.evaluator_role` distinguishes rater 
 
 1. The evaluator service builds blinded payloads **only** from `reference_kernels`, `evaluator_assignments`, `evaluator_submissions` and original RGB/NIR assets; it cannot import run or measurement repositories or their ORM models (§5.3).
 2. **Only evaluator operations live under `/v1/evaluator/*`** (staff assignment management moved to `/v1/evaluation/*`) `[CX-11]`. Every `/v1/evaluator/*` request checks that the assignment belongs to the authenticated evaluator **and** has the right kind (rating vs adjudication); anything else is `403` with a generic body and an `audit_events` row.
-3. A deny-by-default route policy: every router declares its allowed roles **per operation**; a test enumerates **all** registered routes and asserts that both evaluator kinds receive `403` on every route except their permitted `/v1/evaluator/*` operations, `/v1/auth/*` and the unauthenticated `GET /v1/health` (which returns no research data). New routes are therefore blinded unless explicitly opened.
+3. A deny-by-default route policy: every router declares its allowed roles **per operation**, and the **same** policy applies at every gate: authorization runs **before** the `501 not_available_until_gate` response, so an evaluator receives `403`, never `501`, on a prediction-bearing route that is not yet implemented `[CX-R06]`; a test enumerates **all** registered routes and asserts that both evaluator kinds receive `403` on every route except their permitted `/v1/evaluator/*` operations, `/v1/auth/*` and the unauthenticated `GET /v1/health` (which returns no research data). New routes are therefore blinded unless explicitly opened.
 4. Evaluator asset URLs are assignment-scoped (`/v1/evaluator/assets/{assignment_id}/{rgb|nir}`); content hashes are not revealed to evaluators.
 5. Adjudicators see the independent submissions for that kernel (bound later through `adjudication_inputs`) but no model output, and cannot adjudicate a kernel they rated.
 6. Test matrix `[CX-11]`: ordinary rater, assigned adjudicator, unassigned adjudicator and assigning staff × every read, write, asset and prediction-bearing route.
@@ -250,7 +251,7 @@ Each user has exactly one role; `evaluators.evaluator_role` distinguishes rater 
 **`POST /v1/sessions`** — Gate 1, P0, `GV-API-01`, BE-OBJ-02
 - *Purpose:* register a capture session for an existing sample.
 - *Request:* `{session_id?, sample_id, device_id?, capture_source, started_at, notes?}`; `cultivar_id` accepted for compatibility and must equal the sample's cultivar (PCH-03). A device may supply its own producer-generated `session_id`.
-- *Response:* `201` `{session_id, …}`; identical re-registration of the same `session_id` → `200`.
+- *Response:* `201` `{session_id, …}`; identical re-registration of the same `session_id` **by the same creator** → `200`; by another principal → `403` `[CX-R07]`.
 - *Auth:* admin, researcher, operator; **or a device** for its own `device_id` (contracts: "scoped operator/device auth") `[CX-10]`. Devices that are offline create the session inside the `capture_pair_upload` sync event instead; both paths store the same row.
 - *Validation:* sample exists and is not archived; `device_id` required unless `capture_source = 'dataset_replay'`.
 - *DB:* insert `capture_sessions`.
@@ -331,7 +332,7 @@ Each user has exactly one role; `evaluators.evaluator_role` distinguishes rater 
 | `GET /v1/sync/conflicts`, `POST /v1/sync/conflicts/{id}/resolve` | Review quarantined uploads | admin | 1 | Quarantine needs an operator workflow |
 | `POST /v1/calibration-profiles`, `GET /v1/calibration-profiles` | Store calibration computed by the core | write: admin, researcher, device (via sync); read: staff | 1 (nullable use) / 2+ | Runs reference calibration |
 | `POST /v1/edge/runs`, `GET /v1/edge/runs/{run_id}` | Device requests host inference for its own synced pair (Hybrid Bridge) and reads back the result to display `inference_location` provenance on the kiosk; device may only read runs of pairs it uploaded | device | 2 | Gate 2 requires the legacy Pi to display host-computed results with provenance |
-| `GET /v1/evaluator/assets/{assignment_id}/{rgb\|nir}` | Assignment-scoped image | evaluator | 3A | Named in contracts §4.4 and `QA-API-08` but not in the endpoint table |
+| `GET /v1/evaluator/assets/{assignment_id}/{rgb\|nir}` | Assignment-scoped original image for any **active** assignment of the caller, rating **or** adjudication, limited to that assignment's pair `[CX-R06]` | evaluator (rater or adjudicator) | 3A | Named in contracts §4.4 and `QA-API-08` but not in the endpoint table |
 | `POST /v1/evaluation/assignments`, `POST /v1/evaluation/reference-kernels` | Create rating and adjudication assignments and reference footprints (staff namespace, outside `/v1/evaluator/*`) `[CX-11]` | admin, researcher | 3A | PCH-05 |
 | `GET /v1/evaluator/adjudications/{assignment_id}/{reference_kernel_id}`, `POST /v1/evaluator/adjudications` | Blinded adjudication inside the evaluator namespace, authorized by an adjudication assignment `[CX-11]` | evaluator (adjudicator) | 3A | PCH-04 |
 | `GET /v1/evaluation/agreement?protocol_version=…` | Pre-adjudication Cohen's kappa (computed by a core function) from the first independent submission per rater and kernel (OD-18) `[CX-12]` | admin, researcher | 3A | BE-OBJ-06 "kappa service" |
@@ -479,7 +480,7 @@ UPDATE job_attempts SET ended_at = CURRENT_TIMESTAMP, outcome = 'lease_expired'
 5. Run the core pipeline (no database transaction open).
 6. Store derived artifacts (registered NIR, transform, sealed manifest, JSON and CSV export bytes) in the blob store, with directory fsync.
 7. Fenced publish transaction, which also closes the attempt and writes the seal. If the fence fails, discard (derived blobs remain unreferenced; GC removes them after the grace period).
-8. On any exception before step 7, run the fenced failure transaction (transient or permanent); loop. `[CX-07]`
+8. On any exception before step 7, run the fenced failure transaction (transient or permanent). On an exception inside step 7, or an uncertain commit, follow 002 §10.3 "Errors during publication" (check `run_seals` first). The attempt row is mutated only in a transaction whose fenced job update returned one row; loop. `[CX-07, CX-R02]`
 
 **Model loading:** one cached predictor per `artifact_identity_sha256` (so Model C's two branches, or an A and a C sharing RGB-branch bytes, never alias) `[CX-04]` inside the single worker process; never shared with the web process; never used from more than one thread. **Resource use:** one runnable artifact in memory at a time by default (`GV_MAX_CACHED_MODELS = 1`; a Model C artifact counts once but loads two ONNX sessions, so its peak memory must be measured on the target host before Gate 2/4) so the worker fits modest hardware.
 
@@ -508,7 +509,7 @@ sequenceDiagram
     end
 ```
 
-**Text equivalent.** The worker claims a job, reads and re-verifies the originals and model file, calls the core, saves derived files by hash, then opens one transaction whose first statement re-checks its lease. Only if the lease still holds does it insert the run, its instances and kernel measurements, verify that run summaries match the kernel rows and the publication guards hold (and database `CHECK`s accept every row), write the seal last, and commit. Otherwise it rolls back and nothing is published.
+**Text equivalent.** The worker claims a job, reads and re-verifies the originals and model file, calls the core, saves derived files by hash, then opens one transaction that first takes the job row's write lock (PostgreSQL `FOR UPDATE`; SQLite `BEGIN IMMEDIATE`) and only then re-checks its lease `[CX-R01]`. Only if the lease still holds does it insert the run, its instances and kernel measurements, verify that run summaries match the kernel rows and the publication guards hold (and database `CHECK`s accept every row), write the seal last, and commit. Otherwise it rolls back and nothing is published.
 
 ---
 
@@ -530,12 +531,13 @@ sequenceDiagram
 3. **Event:** the device sends `POST /v1/edge/sync` with the envelope and its own `idempotency_key` (stable across retries) and `payload_sha256` (hash of the canonical payload).
 4. **Server decision:**
    - authenticate the device; reject unknown, retired or revoked (`401`/`403`);
-   - **recompute** the canonical payload digest; if it differs from the declared `payload_sha256` → `422` `[CX-08]`;
+   - **recompute** the canonical payload digest; if it differs from the declared `payload_sha256` → `422` `[CX-08]`. Canonical form `[CX-R05]`: the core's canonical JSON (sorted keys, no insignificant whitespace, UTF-8) of `{event_type, payload, assets, image_pair_id, run_id}`, where absent IDs are serialized as `null` and `assets` is sorted by `(role, sha256)`;
+   - **serialize per device** before reading anything: PostgreSQL locks the device row (`FOR UPDATE`) at the start of the transaction; SQLite's `BEGIN IMMEDIATE` already serializes writers. Two first submissions from the same device can therefore never race on the session or pair keys `[CX-R05]`;
    - look up `(device_id, idempotency_key)` in `sync_inbox`:
      - found with same digest → `200 acknowledged_replay`, no writes;
      - found with different digest → in its own transaction insert `sync_conflicts` and store the payload as an asset; **commit**; then `409`;
-     - not found → verify ownership (session `device_id` = authenticated device; existing session created by this device; sample exists), every referenced asset exists and verifies; validate the payload with core contracts; in one transaction insert the session (if new), the pair (`ingested_by_device_id`) or imported run, and finally the inbox row; commit; respond `201`. If the inbox insert loses a race on the unique key, roll back, re-read the winner and answer replay or conflict.
-   - The success body echoes `{receipt_id, device_id, idempotency_key, payload_sha256, durable_commit_verified: true, assets_checksum_verified: true}`.
+     - not found → verify ownership (session `device_id` = authenticated device; an existing session must have `created_by_device_id` = this device `[CX-R07]`; sample exists), every referenced asset exists and verifies; validate the payload with core contracts; in one transaction insert the session (if new), the pair (`ingested_by_device_id`) or imported run, and finally the inbox row; commit; respond `201`. If the inbox insert loses a race on the unique key, roll back, re-read the winner and answer replay or conflict.
+   - The success body `[CX-R05]` is `{status: "committed" | "acknowledged_replay", receipt_id, device_id, idempotency_key, payload_sha256, image_pair_id, run_id, durable_commit_verified: true, assets_checksum_verified: true}`. A replay returns the **original** `receipt_id` and `image_pair_id`. The device checks that `receipt_id` is a UUID and that the echoed device, key, digest and pair match its outbox row.
 5. **Device side:** marks the outbox row acknowledged only on `200`/`201` **whose echoed device, key and digest match the outbox row and whose durability flags are true** `[CX-08]`; keeps retrying on network errors, `5xx` and malformed acknowledgements; surfaces `409` and `422` to the operator.
 
 ```mermaid

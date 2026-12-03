@@ -11,7 +11,8 @@
 | **Author** | Claude (Planner role) |
 | **Original planning revision** | `d00cd60a00a57d5574f65bcfe0fc959ec3b1ad58` (001–004); database plan first committed at `35e4c74ec91e9309463edd9fc13a70da4c1270a4` |
 | **Codex review revision** | `cf35b33` on branch `review/codex-viability-d00cd60`, fast-forwarded into `main` |
-| **Reconciled revision** | The commit that adds this file (revision 2 of 001–004) |
+| **Reconciled revisions** | `8ca7b63541923ecb513e71e071b2192dce25cde3` (revision 2 of 001–004); revision 3 is the commit that adds §8 of this file |
+| **Codex re-verification** | `fc77448` (addendum to 005, reviewing `8ca7b63`) |
 | **Baseline** | `project-blueprint` `4cc303d8baee68ce56d3505f91c78cf3b560929d`; master plan SHA-256 `2fcffd5f…dc00d` (unchanged) |
 | **Review verdict received** | **VIABLE WITH REQUIRED REVISIONS**: 0 BLOCKER, 15 MAJOR, 6 MINOR, 1 SUGGESTION |
 
@@ -169,14 +170,46 @@ Escalated decisions total six: OD-16, OD-17, OD-18, OD-19, OD-03, OD-05.
   - The first launch was consumed by the Codex CLI's interactive self-update prompt and performed no review.
   - The agent was relaunched with `orca agent launch --agent codex` in the same worktree; that run produced `005` and committed only that file.
   - Claude did not edit files while Codex was running.
+- **Re-verification:** a second, separate Orca worktree (`codex-reverify-8ca7b63`, branch `review/codex-reverify-8ca7b63`) at `8ca7b63`; Codex appended only the 005 addendum (`fc77448`), which was fast-forwarded into `main` unchanged.
 - **AGY:** not launched, by design.
 - **Live databases:** none created or touched; no DDL or migrations executed.
 
-## 8. Final Proposed Planning Status
+## 8. Focused Re-verification and Revision 3
 
-**PROPOSED — INDEPENDENTLY REVIEWED AND REVISED; AWAITING HUMAN APPROVAL.**
+Codex re-verified revision 2 at `8ca7b63` (005 addendum, commit `fc77448`). It closed 9 original findings, partially closed 13 and left none open. It raised 9 new findings against the revision-2 text (7 MAJOR, 2 MINOR) and kept the verdict **VIABLE WITH REQUIRED REVISIONS**.
 
-- Revision 2 addresses every finding: each is accepted, partially accepted or escalated, and none is rejected without evidence.
+Every new finding is a gap in the specification text, not a disagreement about the architecture. All are accepted and corrected in revision 3:
+
+| ID | Sev. | Decision | Resolution (where) |
+|---|---|---|---|
+| CX-R01 | MINOR | **Accept** | SQLite `db_now_ms()` now **rounds** the Julian-day product; the §8.5 text says lock first, then re-check. 002 §10.3; 003 §8.5 |
+| CX-R02 | MAJOR | **Accept** | An attempt row is mutated only after a fenced job update returns one row (failure and sweeper alike). Errors after the fence roll back the whole transaction: contract, guard and `CHECK` errors are permanent, I/O and lock errors transient. On an uncertain commit, the worker checks `run_seals` before anything else. 002 §10.3; 003 §8.4; 004 WG-6 |
+| CX-R03 | MAJOR | **Accept** | `run_seals` (and `adjudication_inputs`) are in the append-only inventory with triggers and no update/delete grant. The publication transaction is the only child write path. Tests cover update, delete and `REPLACE` of a seal. §5.5 now states sealed streaming. 002 §11.2; 003 §5.5; 004 WG-2 |
+| CX-R04 | MAJOR | **Accept** (within OD-04) | `predicted_instances.parent_instance_run_id`: new chalk children of a conditioned run point to the reused Stage-1 parent through a composite FK. `detected_count` is defined as the run's measurement-row count. A conditioned fixture is required. 002 §7.D–E, §8.1; 004 WG-2 |
+| CX-R05 | MAJOR | **Accept** | Sync is **serialized per device** before any read (PostgreSQL device-row lock; SQLite `BEGIN IMMEDIATE`). The canonical digest is fixed: absent IDs serialize as `null`, assets are sorted by `(role, sha256)`. The success schema is explicit, and a replay returns the original receipt and pair. Each pair or run has at most one receipt (partial UKs). 002 §7.J; 003 §5.5, §9.2; 004 WG-9 |
+| CX-R06 | MAJOR | **Accept** | Assigned adjudicators may read the pair's originals through the assignment-scoped asset route. Authorization runs before `501`, so evaluators get `403` on unimplemented prediction routes. 003 §6.2–6.3, §7.3; 004 WG-12 |
+| CX-R07 | MAJOR | **Accept** | `capture_sessions.created_by_user_id` / `created_by_device_id` (exactly one). Device routes may use only sessions the device created; identical re-registration requires the same creator. 002 §7.C; 003 §7.2, §9.2; 004 WG-9 |
+| CX-R08 | MAJOR | **Accept** | A per-table allowed-transition table replaces the generic NULL-to-value rule (covers `sync_conflicts` `pending` → resolved and `job_attempts.error_message`). SQLite `REPLACE` is handled with `recursive_triggers = ON`, no `REPLACE` clauses and a test. 002 §11.2 |
+| CX-R09 | MINOR | **Accept** | Backup and purge share a maintenance lock. On restore, missing files are reconciled against `purged_at`. 002 §11.3; 004 WG-11 |
+
+Residual partial closures were also tightened:
+
+| Finding | Change |
+|---|---|
+| CX-12 | Adjudications require the eligible original submissions of at least two raters |
+| CX-14 | GC runs offline, with the API and worker stopped |
+| CX-16 | Calibration device made optional in the full ERD; one receipt per pair |
+| CX-22 | `reference_snapshot_sha256` made mandatory |
+
+The remaining partial closures (CX-09, CX-10, CX-12, CX-21) depend on owner decisions OD-16, OD-17, OD-18 and OD-04/OD-05, which are escalated in §6.
+
+**Proportionality.** The brief allows one focused re-verification, and it has been used. Revision 3 has **not** been independently re-verified. The corrections are narrow and textual, and each is traceable above. A further focused Codex pass is left to the human approver's discretion rather than consuming another agent cycle automatically.
+
+## 9. Final Proposed Planning Status
+
+**PROPOSED — INDEPENDENTLY REVIEWED, RE-VERIFIED AND REVISED (r3); AWAITING HUMAN APPROVAL.**
+
+- The last independent verdict (on revision 2) is **VIABLE WITH REQUIRED REVISIONS**; revision 3 applies all of those required revisions. Revisions 2 and 3 together address every finding: each is accepted, partially accepted or escalated, and none is rejected without evidence.
 - No implementation is approved by this document.
 - AGY may start only after:
   - the human project owner approves `002` and `003` at a named revision;

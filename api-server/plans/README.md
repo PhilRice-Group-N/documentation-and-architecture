@@ -23,9 +23,9 @@ Lightweight technical plans supplementing GitHub Issues for `api-server`.
 
 | Plan | Status |
 |---|---|
-| [`001-predecessor-schema-analysis.md`](001-predecessor-schema-analysis.md) — predecessor Supabase schema inventory and GrainVision gap analysis | PROPOSED — REVIEWED AND REVISED (r2); AWAITING HUMAN APPROVAL |
-| [`002-database-schema-plan.md`](002-database-schema-plan.md) — proposed GrainVision database schema, ERDs and migration roadmap | PROPOSED — REVIEWED AND REVISED (r2); AWAITING HUMAN APPROVAL |
-| [`003-backend-architecture-plan.md`](003-backend-architecture-plan.md) — proposed `api-server` architecture, API design, durable jobs, edge sync and security | PROPOSED — REVIEWED AND REVISED (r2); AWAITING HUMAN APPROVAL |
-| [`004-backend-implementation-roadmap.md`](004-backend-implementation-roadmap.md) — dependency-ordered work groups mapped to existing `GV-*` tasks | PROPOSED — REVIEWED AND REVISED (r2); AWAITING HUMAN APPROVAL |
-| [`005-codex-viability-review.md`](005-codex-viability-review.md) — independent Codex planning-viability review of `d00cd60` (verdict: VIABLE WITH REQUIRED REVISIONS) | INDEPENDENT REVIEW |
-| [`006-planning-reconciliation.md`](006-planning-reconciliation.md) — finding-by-finding resolution and revision-2 summary | PROPOSED — AWAITING HUMAN APPROVAL |
+| [`001-predecessor-schema-analysis.md`](001-predecessor-schema-analysis.md) — predecessor Supabase schema inventory and GrainVision gap analysis | PROPOSED — REVIEWED, RE-VERIFIED AND REVISED (r3); AWAITING HUMAN APPROVAL |
+| [`002-database-schema-plan.md`](002-database-schema-plan.md) — proposed GrainVision database schema, ERDs and migration roadmap | PROPOSED — REVIEWED, RE-VERIFIED AND REVISED (r3); AWAITING HUMAN APPROVAL |
+| [`003-backend-architecture-plan.md`](003-backend-architecture-plan.md) — proposed `api-server` architecture, API design, durable jobs, edge sync and security | PROPOSED — REVIEWED, RE-VERIFIED AND REVISED (r3); AWAITING HUMAN APPROVAL |
+| [`004-backend-implementation-roadmap.md`](004-backend-implementation-roadmap.md) — dependency-ordered work groups mapped to existing `GV-*` tasks | PROPOSED — REVIEWED, RE-VERIFIED AND REVISED (r3); AWAITING HUMAN APPROVAL |
+| [`005-codex-viability-review.md`](005-codex-viability-review.md) — independent Codex planning-viability review of `d00cd60` and focused re-verification of `8ca7b63` (verdict both times: VIABLE WITH REQUIRED REVISIONS) | INDEPENDENT REVIEW |
+| [`006-planning-reconciliation.md`](006-planning-reconciliation.md) — finding-by-finding resolution (revisions 2 and 3) | PROPOSED — AWAITING HUMAN APPROVAL |

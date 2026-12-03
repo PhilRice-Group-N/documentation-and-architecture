@@ -1,7 +1,7 @@
 # 002 — GrainVision Database Schema Plan
 
 > **Status: PROPOSED — INDEPENDENTLY REVIEWED AND REVISED; AWAITING HUMAN APPROVAL.**
-> Revision 2 applies the accepted corrections from the independent review ([`005`](005-codex-viability-review.md)); each change is traced finding-by-finding in [`006`](006-planning-reconciliation.md). Corrections are tagged `[CX-nn]` in the text.
+> Revision 2 applies the accepted corrections from the independent review ([`005`](005-codex-viability-review.md)); revision 3 applies the corrections from Codex's focused re-verification (005 addendum). Each change is traced finding-by-finding in [`006`](006-planning-reconciliation.md). Corrections are tagged `[CX-nn]` / `[CX-Rnn]` in the text.
 > Planning document only. Every table, column, constraint and SQL fragment here is **proposed and unexecuted**. No database has been created and no migration has been run. Operational SQLAlchemy models and Alembic migrations will live in `api-server` after human approval; this repository keeps only the design and its rationale.
 
 ## Metadata
@@ -15,7 +15,7 @@
 | **Related GV Task ID** | `GV-ARCH-03` (Gate 0 schema), `GV-API-01`, `GV-API-02` (Gate 1), `GV-API-03` (Gate 3A) |
 | **Baseline** | `project-blueprint` `4cc303d8baee68ce56d3505f91c78cf3b560929d`; master plan SHA-256 `2fcffd5f…dc00d` |
 | **Predecessor analysis** | [`001-predecessor-schema-analysis.md`](001-predecessor-schema-analysis.md) |
-| **Status** | PROPOSED — REVISED AFTER INDEPENDENT REVIEW (r2); AWAITING HUMAN APPROVAL |
+| **Status** | PROPOSED — REVISED AFTER INDEPENDENT REVIEW AND RE-VERIFICATION (r3); AWAITING HUMAN APPROVAL |
 
 ---
 
@@ -330,12 +330,15 @@ Each table lists: purpose, owner, objectives/tasks, columns, keys, constraints, 
 | `sample_id` | Uuid | No | FK `samples` |
 | `device_id` | Uuid | Yes | FK `devices`; `CHECK (device_id IS NOT NULL OR capture_source = 'dataset_replay')` |
 | `capture_source` | Text | No | `CHECK IN ('dataset_replay','legacy_rpi_noir','pi5_conveyor_v2')` (contracts field 8) |
-| `operator_user_id` | Uuid | Yes | FK `users` |
+| `operator_user_id` | Uuid | Yes | FK `users`; descriptive (who operated the capture) |
+| `created_by_user_id` | Uuid | Yes | FK `users`; authenticated creator when registered by staff `[CX-R07]` |
+| `created_by_device_id` | Uuid | Yes | FK `devices`; authenticated creator when registered by a device (online or via sync). `CHECK ((created_by_user_id IS NULL) <> (created_by_device_id IS NULL))`; `CHECK (created_by_device_id IS NULL OR created_by_device_id = device_id)` |
 | `started_at` | DateTime | No | |
 | `notes` | Text | Yes | |
 | `created_at` | DateTime | No | |
 
 - **Indexes:** `(sample_id)`, `(device_id, started_at)`.
+- **Creator rule `[CX-R07]`:** a device may re-register, look up or add pairs to a session **only** when `created_by_device_id` is that device; a staff-created session is never usable through device routes, even if it names the device as its capture device. Identical re-registration (`200`) also requires the same creator.
 
 #### `image_pairs` — Gate 1 (P0) — append-only
 - **Purpose:** One paired RGB + NIR capture. Holds **originals only**; registered NIR and warp belong to runs.
@@ -504,7 +507,7 @@ Each table lists: purpose, owner, objectives/tasks, columns, keys, constraints, 
 | `registered_nir_sha256` | Char(64) | Yes | FK `assets`; run-specific derived image |
 | `calibration_valid` | Boolean | No | Field 25 |
 | `px_per_mm` | Float | Yes | Field 26; `CHECK ((calibration_valid AND px_per_mm IS NOT NULL AND px_per_mm > 0) OR (NOT calibration_valid AND px_per_mm IS NULL))` `[CX-03]` |
-| `detected_count` | Integer | No | All top-level kernel/object instances |
+| `detected_count` | Integer | No | Number of this run's `kernel_measurements` rows (one per top-level instance measured, whether the instance is local or reused from the Stage-1 source run) `[CX-R04]` |
 | `eligible_kernel_count` | Integer | No | |
 | `eligible_valid_kernel_count` | Integer | No | Denominator for count and mean metrics |
 | `invalid_kernel_count` | Integer | No | |
@@ -541,7 +544,8 @@ Each table lists: purpose, owner, objectives/tasks, columns, keys, constraints, 
 | `run_id` | Uuid | No | FK `analysis_runs` |
 | `instance_index` | Integer | No | Deterministic within the run; UK `(run_id, instance_index)` |
 | `class_name` | Text | No | `CHECK IN ('milled_grain','chalky_region','discolored','red','paddy_admixture','foreign_matter')` |
-| `parent_instance_id` | Uuid | Yes | Composite FK `(parent_instance_id, run_id)` → `predicted_instances(id, run_id)`, so a child can only point to a parent **in the same run** `[CX-06]`; set only for `chalky_region` children that were **assigned** to a parent. `CHECK (parent_instance_id IS NULL OR class_name = 'chalky_region')`; parent class `milled_grain` checked by the publish service |
+| `parent_instance_run_id` | Uuid | Yes | Run that owns the parent; equals `run_id`, or the run's `parent_masks_source_run_id` for a conditioned Paradigm 2 run (service-verified) `[CX-R04]`. `CHECK ((parent_instance_id IS NULL) = (parent_instance_run_id IS NULL))` |
+| `parent_instance_id` | Uuid | Yes | Composite FK `(parent_instance_id, parent_instance_run_id)` → `predicted_instances(id, run_id)`, so a child can only point to a parent in its own run or its declared Stage-1 source `[CX-06, CX-R04]`; set only for `chalky_region` children that were **assigned** to a parent. `CHECK (parent_instance_id IS NULL OR class_name = 'chalky_region')`; parent class `milled_grain` checked by the publish service |
 | `association_status` | Text | Yes | For `chalky_region` only: `CHECK IN ('assigned','rejected_noise','ambiguous')` — keeps rejected and ambiguous children as evidence (master §7.3) |
 | `confidence` | Float | Yes | `[0,1]` |
 | `area_px` | BigInteger | No | Raw mask pixel count, `CHECK (>= 0)` |
@@ -634,7 +638,7 @@ Run-level summaries are columns on `analysis_runs` (above). **Cross-run, sample-
 | `experiment_label` | Text | No | |
 | `producer_git_sha` | Char(40) | No | `ai-model` commit |
 | `ai_core_version` | Text | No | |
-| `reference_snapshot_sha256` | Char(64) | Yes | FK `assets`; manifest listing the exact submission, adjudication and run IDs used `[CX-12, CX-22]` |
+| `reference_snapshot_sha256` | Char(64) | No | FK `assets`; manifest listing the exact run IDs, configuration hashes, submission and adjudication IDs and reference versions used. Required for every report (revision 3) `[CX-12, CX-22]` |
 | `ingested_by_user_id` | Uuid | No | FK `users` |
 | `created_at` | DateTime | No | |
 
@@ -731,7 +735,7 @@ The current answer is the highest version (a view, `current_adjudications`).
 | `adjudication_id` | Uuid | No | FK `adjudications` |
 | `submission_id` | Uuid | No | FK `evaluator_submissions`; service checks the same `reference_kernel_id` |
 
-- **Constraints:** PK `(adjudication_id, submission_id)`. Binds each adjudication to the exact independent submissions it resolved, so historical results can be reproduced even after later revisions.
+- **Constraints:** PK `(adjudication_id, submission_id)`. Binds each adjudication to the exact independent submissions it resolved, so historical results can be reproduced even after later revisions. The service requires the eligible **original** (first-version, per OD-18) submissions from at least two distinct raters for that reference kernel, all inserted in the adjudication's own transaction `[CX-12]`.
 
 #### `instance_reference_matches` — append-only
 | Column | Type | Null | Notes |
@@ -762,7 +766,7 @@ The current answer is the highest version (a view, `current_adjudications`).
 | `run_id` | Uuid | Yes | FK `analysis_runs` |
 | `committed_at` | DateTime | No | Only rows that were durably committed exist |
 
-- **Indexes:** `(image_pair_id)`, `(run_id)` — reverse lookup from a pair or run to its receipt (PCH-16).
+- **Indexes:** UK `(image_pair_id) WHERE image_pair_id IS NOT NULL` and UK `(run_id) WHERE run_id IS NOT NULL` — reverse lookup, and a pair or run is delivered by at most one receipt (PCH-16) `[CX-16]`.
 
 #### `sync_conflicts` — Gate 1 (P0) — mutable resolution fields only
 | Column | Type | Null | Notes |
@@ -774,7 +778,7 @@ The current answer is the highest version (a view, `current_adjudications`).
 | `received_payload_sha256` | Char(64) | No | |
 | `received_payload_asset_sha256` | Char(64) | Yes | FK `assets`; quarantined copy for review |
 | `received_at` | DateTime | No | |
-| `resolution` | Text | No | `CHECK IN ('pending','rejected','accepted_as_new_key')`, default `pending` |
+| `resolution` | Text | No | `CHECK IN ('pending','rejected','accepted_as_new_key')`, default `pending`; may change once from `pending` (Section 11.2) |
 | `resolved_by_user_id` | Uuid | Yes | FK `users` |
 | `resolved_at` | DateTime | Yes | |
 
@@ -800,6 +804,8 @@ The current answer is the highest version (a view, `current_adjudications`).
 ### 8.1 What is stored, and why
 
 For every top-level instance in a run, `kernel_measurements` stores the **integer evidence** (`grain_pixels`, `chalky_pixels`, `chalky_component_count`), the **derived values** produced by `grainvision_core` (`r_chalk`, `is_chalky_at_050`, `is_exact_zero`, severity band, borderline flag), the **validity** and **reason**, and the **clipped chalk mask**. The parent mask is on `predicted_instances`. The run carries model, configuration, calibration and registration provenance. From this, anyone can recompute `R_chalk` and the 50% label from pixels and masks, and check that the stored values agree.
+
+**Conditioned Paradigm 2 runs `[CX-R04]`** (only if OD-04 adopts parent-mask reuse): the run stores its own new `chalky_region` children, each pointing to a reused parent through `parent_instance_run_id`; it stores no local parent instances; its `kernel_measurements` reference the reused parents through `instance_run_id`; and its counts come from its own measurement rows. Fixture: a reused parent with a non-empty new chalk mask, traced through persistence, summaries and export.
 
 **Union and clipping** are performed once, in `grainvision_core.quantification`. The database stores the *result* (`clipped_chalk_rle`, `chalky_pixels`) and keeps every child instance with its `association_status`, so double counting can be audited: `chalky_pixels` must equal the pixel count of `clipped_chalk_rle`, which is a subset of the parent mask (verified in tests, not in SQL).
 
@@ -969,7 +975,7 @@ The two are separate tables so a measured value and an estimate can never be con
 | Engine | `db_now_ms()` | Notes |
 |---|---|---|
 | PostgreSQL ≥ 14 | `CAST(floor(extract(epoch FROM clock_timestamp()) * 1000) AS BIGINT)` | `clock_timestamp()` is wall time at evaluation, not transaction start ([PostgreSQL date/time functions](https://www.postgresql.org/docs/14/functions-datetime.html)) |
-| SQLite ≥ 3.35 | `CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)` | `'now'` is fixed for one statement step ([SQLite date and time functions](https://www.sqlite.org/lang_datefunc.html)); integer arithmetic only, no text-time addition |
+| SQLite ≥ 3.35 | `CAST(round((julianday('now') - 2440587.5) * 86400000) AS INTEGER)` — **rounded**, because the floating-point Julian day can land a hair below the intended millisecond and a plain cast would truncate to the previous one `[CX-R01]` | `'now'` is fixed for one statement step ([SQLite date and time functions](https://www.sqlite.org/lang_datefunc.html)); integer arithmetic only, no text-time addition |
 
 A deadline is always `db_now_ms() + :ttl_ms` with `:ttl_ms` a bound integer. **Live** means `lease_expires_at_ms > db_now_ms()`; **expired** means `<=`. The two are exact complements, including equality.
 
@@ -987,9 +993,13 @@ A deadline is always `db_now_ms() + :ttl_ms` with `:ttl_ms` a bound integer. **L
 3. Close the attempt row for `(job_id, lease_generation)` with outcome `succeeded`.
 4. Insert the run, instances and measurements; verify summaries and publication guards; write the sealed manifest/export asset rows; insert `run_seals` **last**; commit.
 
-**Worker-originated failure** uses the same lock-and-fence: `status` becomes `failed` (permanent, or attempts exhausted) or `queued` with `next_attempt_at_ms = db_now_ms() + :backoff_ms` (transient), and the attempt is closed with the matching outcome — one short transaction. If the fence fails, the worker writes nothing: a newer owner exists.
+**Worker-originated failure** uses the same lock-and-fence: `status` becomes `failed` (permanent, or attempts exhausted) or `queued` with `next_attempt_at_ms = db_now_ms() + :backoff_ms` (transient), and the attempt is closed with the matching outcome — one short transaction. **Control flow `[CX-R02]`:** the fenced `UPDATE … RETURNING id` is executed first; **only if it returns one row** is the attempt row closed, then the transaction commits. If it returns zero rows, the transaction is rolled back with **no** attempt mutation, so the sweeper (or the newer owner) records the correct outcome. Every job transition is paired with exactly one attempt mutation for the same `lease_generation`.
 
-**Sweeper** closes expired leases in one transaction per job: `UPDATE job_queue … WHERE id = :job AND status = 'running' AND lease_generation = :gen AND lease_expires_at_ms <= db_now_ms()`, then closes that generation's attempt with `lease_expired`, and schedules the retry (`next_attempt_at_ms`) or fails the job when `attempt_count >= max_attempts`.
+**Errors during publication `[CX-R02]`.**
+- An exception **after the fence and before commit** (for example a `CHECK` violation, guard failure or database error) rolls back the whole publish transaction, including the fence. The worker then runs the fenced failure transaction: contract, guard or `CHECK` violations are `permanent` (a core or contract defect must not be retried into the same result); connection, lock and I/O errors are `transient`.
+- **Uncertain commit outcome** (connection lost during `COMMIT`): the worker reconnects and reads `run_seals` for the reserved `run_id`. If the seal exists, the publication succeeded and nothing more is written. Otherwise it runs the fenced failure transaction as `transient`; if that fence fails too, it writes nothing.
+
+**Sweeper** closes expired leases in one transaction per job: `UPDATE job_queue … WHERE id = :job AND status = 'running' AND lease_generation = :gen AND lease_expires_at_ms <= db_now_ms() RETURNING id`; only if one row is returned does it close that generation's attempt with `lease_expired` and schedules the retry (`next_attempt_at_ms`) or fails the job when `attempt_count >= max_attempts`.
 
 **Separate connections.** The worker's heartbeat thread uses its own database connection; on SQLite it must also obtain `BEGIN IMMEDIATE` and surrenders ownership (stops the run) when a renewal returns zero rows or the busy timeout is exceeded.
 
@@ -1009,7 +1019,7 @@ A deadline is always `db_now_ms() + :ttl_ms` with `:ttl_ms` a bound integer. **L
 
 ### 11.2 Immutability enforcement
 
-Append-only tables: `assets`, `image_pairs`, `calibration_profiles`, `analysis_runs`, `predicted_instances`, `kernel_measurements`, `reference_kernels`, `evaluator_submissions`, `adjudications`, `instance_reference_matches`, `sync_inbox`, `audit_events`, `dataset_versions`, `evaluation_reports`, `evaluation_metrics` (plus `model_artifacts` except `retired_at`, and `assets` except `purged_at`).
+Append-only tables: `assets`, `image_pairs`, `calibration_profiles`, `analysis_runs`, `predicted_instances`, `kernel_measurements`, `reference_kernels`, `evaluator_submissions`, `adjudications`, `instance_reference_matches`, `sync_inbox`, `audit_events`, `dataset_versions`, `evaluation_reports`, `evaluation_metrics`, **`run_seals`** and **`adjudication_inputs`** (plus the column-limited tables below) `[CX-R03]`. `run_seals` gets both triggers and no `UPDATE`/`DELETE` grant: removing a seal would reopen child insertion, and changing its hashes would change a published export. The publication (or import) transaction is the **only** code path that inserts instances, measurements or seals; tests attempt a direct seal update, delete and `INSERT OR REPLACE`, plus late child inserts, on both engines.
 
 ```sql
 -- PROPOSED, UNEXECUTED. PostgreSQL variant.
@@ -1026,7 +1036,18 @@ CREATE TRIGGER kernel_measurements_no_delete BEFORE DELETE ON kernel_measurement
 BEGIN SELECT RAISE(ABORT, 'kernel_measurements is append-only'); END;
 ```
 
-**Column-limited exceptions `[CX-15]`.** The few permitted one-time transitions are enforced per column, not by disabling the trigger: `model_artifacts.retired_at`, `assets.purged_at`, `job_attempts.ended_at`/`outcome`, `sync_conflicts` resolution fields, and `samples.cultivar_id` before first reference. PostgreSQL: the trigger function compares `OLD` and `NEW` and allows only the listed column changing from `NULL` to a value. SQLite: `BEFORE UPDATE OF <every other column>` raises, plus `BEFORE UPDATE OF retired_at WHEN OLD.retired_at IS NOT NULL` raises.
+**Per-table allowed transitions `[CX-15, CX-R08]`.** Enforced per column by table-specific triggers, never by disabling a trigger; every other column of these tables is immutable and `DELETE` is rejected.
+
+| Table | Allowed transition (once) |
+|---|---|
+| `model_artifacts` | `retired_at`: `NULL` → value |
+| `assets` | `purged_at`: `NULL` → value |
+| `job_attempts` | `ended_at`, `outcome`, `error_message`: all `NULL` → values, in one statement |
+| `sync_conflicts` | `resolution`: `'pending'` → `'rejected'` or `'accepted_as_new_key'`, together with `resolved_by_user_id`, `resolved_at`: `NULL` → values |
+| `samples` | `cultivar_id` only while no session references the sample; `archived_at`: `NULL` → value; `provenance_note` editable |
+| `job_queue` | state machine of Section 10.3 only (application role) |
+
+PostgreSQL: one trigger function per table compares `OLD` and `NEW` against its row of this table. SQLite: `BEFORE UPDATE OF <immutable columns>` raises, plus `WHEN` clauses rejecting a second transition. **SQLite `REPLACE` `[CX-R08]`:** `INSERT OR REPLACE` / `ON CONFLICT REPLACE` deletes the old row, and delete triggers fire for that implicit delete only when `PRAGMA recursive_triggers = ON` ([SQLite conflict handling](https://www.sqlite.org/lang_conflict.html)). The connection hook therefore sets `recursive_triggers = ON`, no table declares a `REPLACE` conflict clause, the application never issues `OR REPLACE` or upserts on these tables, and a test proves a `REPLACE` attempt is rejected.
 
 **Seal triggers (PCH-13)** are part of the same revision: `BEFORE INSERT` on `predicted_instances` and `kernel_measurements` raises when `EXISTS (SELECT 1 FROM run_seals WHERE run_id = NEW.run_id)`.
 
@@ -1040,8 +1061,8 @@ On PostgreSQL, two database roles add a second layer: a **migration owner** role
 - Secrets stored as hashes only: user passwords (Argon2id), session tokens (SHA-256), device secrets (HMAC-SHA256 with a pepper held in configuration).
 - Prediction-bearing tables (`analysis_runs`, `predicted_instances`, `kernel_measurements`, `instance_reference_matches`, `evaluation_metrics`) are never returned to the `evaluator` role; enforcement is in the API (Section 6 of `003`).
 - JSON columns never contain credentials, local file paths or personal data beyond display names.
-- Backups `[CX-14]`: take the **database snapshot first** (PostgreSQL `pg_dump`; SQLite the online backup API, `sqlite3` `.backup` / Python `Connection.backup` — never a raw file copy of a live WAL database), **then** copy the content-addressed store. Because the store is append-only, a store copy taken after the snapshot contains every blob the snapshot references; restore is verified by re-hashing every referenced file. Backup scope and retention: OD-10.
-- Store durability `[CX-14]`: write to a staging file in the same filesystem, `fsync` the file, `rename` into place, then `fsync` the **containing directory** before the database row is committed or any acknowledgement is sent ([fsync(2)](https://man7.org/linux/man-pages/man2/fsync.2.html)). Garbage collection deletes only staged or placed files that have **no `assets` row** and are older than a grace period (proposed 24 h), and is run by a single admin command, never concurrently with itself.
+- Backups `[CX-14]`: take the **database snapshot first** (PostgreSQL `pg_dump`; SQLite the online backup API, `sqlite3` `.backup` / Python `Connection.backup` — never a raw file copy of a live WAL database), **then** copy the content-addressed store. Because the store is append-only, a store copy taken after the snapshot contains every blob the snapshot references; restore is verified by re-hashing every referenced file. **Purge coordination `[CX-R09]`:** the guarantee holds only if no purge deletes a file between the snapshot and the store copy, so the backup job and the purge procedure take the same exclusive maintenance lock. On restore, a referenced file that is missing is expected only when the snapshot shows `assets.purged_at` set; any other missing file is an integrity failure. Backup scope and retention: OD-10.
+- Store durability `[CX-14]`: write to a staging file in the same filesystem, `fsync` the file, `rename` into place, then `fsync` the **containing directory** before the database row is committed or any acknowledgement is sent ([fsync(2)](https://man7.org/linux/man-pages/man2/fsync.2.html)). Garbage collection deletes only staged or placed files that have **no `assets` row** and are older than a grace period (proposed 24 h). It is an **offline maintenance command run with the API and worker stopped** (and holding the maintenance lock), so an upload cannot reuse an old orphan between GC's check and the database commit `[CX-14]`.
 
 ---
 
@@ -1124,7 +1145,7 @@ erDiagram
     USERS ||--o{ USER_SESSIONS : "logs in"
     USERS ||--o| EVALUATORS : "may be"
     DEVICES ||--o{ DEVICE_CREDENTIALS : "authenticates with"
-    DEVICES ||--o{ CALIBRATION_PROFILES : "is calibrated by"
+    DEVICES |o--o{ CALIBRATION_PROFILES : "is calibrated by"
     CULTIVARS |o--o{ SAMPLES : "classifies"
     SAMPLES ||--o{ CAPTURE_SESSIONS : "spans"
     DEVICES |o--o{ CAPTURE_SESSIONS : "acquires"
