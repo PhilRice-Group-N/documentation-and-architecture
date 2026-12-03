@@ -1,6 +1,6 @@
 # Supabase Integration
 
-> **Status: Direction HUMAN-APPROVED (SB-01, SB-02, SB-03, SB-04, SB-07, SB-08 on 2026-12-03); SB-05 and SB-06 pending. Implementation details PROPOSED. **Project configuration has not been verified, and nothing has been created, migrated or uploaded in it.****
+> **Status: Direction HUMAN-APPROVED (`SB-01`, `SB-02`, `SB-03`, `SB-04`, `SB-07`, `SB-08` in [`011`](../plans/011-platform-and-wg1-approval-record.md) at `0fed6d1`); `SB-05` and `SB-06` pending. All hosted implementation, initialization, role, RLS, Auth, and Storage details remain PROPOSED and NOT authorized.** Under `011` (`APP-01`), WG-1 is confined to local disposable DBs and inactive configuration placeholders only (`§10` hosted steps are subordinate to `011`'s local-only grant; see [`../APPROVALS.md`](../APPROVALS.md)). **Hosted project configuration has not been verified, and nothing has been created, migrated, or uploaded in it.**
 > Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03). Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
 
 ## Plain-English summary
@@ -12,7 +12,7 @@ Supabase gives the team three things: a hosted PostgreSQL for **shared developme
 | Postgres database | Yes (shared dev) | `api-server` only, via the session pooler | [`../database/`](../database/README.md) |
 | Auth | Yes (people) | Dashboard (login, publishable key); FastAPI (JWKS verification; admin API with secret key) | [`authentication-and-authorization.md`](authentication-and-authorization.md) |
 | Storage | Yes (central files) | FastAPI and worker only (secret key) | [`../database/security-and-asset-storage.md`](../database/security-and-asset-storage.md) |
-| Data API (PostgREST/GraphQL) | **No — disabled** | — | SB-04 |
+| Data API (PostgREST/GraphQL) | **No — required disabled (pending hosted verification)** | — | SB-04 |
 | Realtime, Edge Functions, CLI migrations | No | — | — |
 
 
