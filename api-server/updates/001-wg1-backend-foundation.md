@@ -8,12 +8,13 @@
 | **Source Repository** | `PhilRice-Group-N/api-server` |
 | **Contributor** | AGY (Implementer) |
 | **GitHub Issue / PR** | None |
-| **Branch** | `feat/backend-foundation` (local commit only; not pushed) |
-| **Source Commit SHA(s)** | `3f389451d6163dd9d27da066d5d62883427d68b4` (`3f38945`) |
+| **Branch** | `feat/backend-foundation` (local commits only; not published) |
+| **Source Commit SHA(s)** | `3f389451d6163dd9d27da066d5d62883427d68b4` (`3f38945`), `1e0d760a5ac7cf8676b58d4c74a934bd8a465ac3` (`1e0d760`), `5ec198db24d1dd245147d02e2e2bd4f93b223edc` (`5ec198d`, **final**) |
 | **Related Blueprint Objective** | `DO-3.1` / `BE-OBJ-01` |
 | **Related GV Task / Work Group** | `GV-ARCH-03` — WG-1 (Repository Foundation, backend portion) |
 | **Approved Specification Revision** | `documentation-and-architecture` `705402a`; approval record [`011-platform-and-wg1-approval-record.md`](../plans/011-platform-and-wg1-approval-record.md) (`0fed6d1`); requirements baseline `project-blueprint` `4cc303d` |
-| **Status** | `Self-validated` (by AGY; **not** independently verified by Codex or QA) |
+| **Publication Status** | **Not published** — remote `PhilRice-Group-N/api-server` has no branches yet; initial publication workflow awaits an owner decision |
+| **Status** | `Self-validated` (AGY) and `Planner-rechecked` (Claude re-ran the checks on `3f38945`). Independent Codex review: **pending**. |
 
 ---
 
@@ -113,17 +114,57 @@ Implemented the authorized **WG-1 backend foundation** (`GV-ARCH-03`, backend po
    - Command: `git ls-files | grep -vE '\.lock$|test_secret_hygiene\.py$' | xargs grep -nE 'sb_secret_|sb_publishable_|eyJhbGci|-----BEGIN .*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|rorrrqisjaaskztsdcdx'`
    - Result: `0` matches (`Secret scan clean: 0 matches`), plus `test_secret_hygiene.py` confirmed `.env`, `.env.local`, and `.env.prod` are ignored by `.gitignore` while `.env.example` is tracked.
 
+## Finalization (2026-12-03)
+
+### Follow-up Changes (`1e0d760`, `5ec198d` on `feat/backend-foundation`)
+
+- **Formatting & CI enforcement (`1e0d760`):** Ran `ruff format app/errors.py` (1 file reformatted; 26 files formatted) and added `ruff format --check .` next to `ruff check .` in `.github/workflows/ci.yml`.
+- **PostgreSQL 17.12 alignment (`1e0d760`):** The project owner confirmed that the hosted Supabase dev project reports `SHOW server_version` = **`17.12`** (2026-12-03). Updated `compose.yaml`, `.github/workflows/ci.yml`, and `README.md` to record this confirmation while keeping `postgres:17-alpine`. Measured local container version via `docker exec gv-api-postgres psql -U gv_dev -d grainvision_dev -Atc 'SHOW server_version'` → **`17.12`** (exact match).
+- **Secret-hygiene test scoping (`5ec198d`):** Scoped `tests/test_secret_hygiene.py` to scan `git ls-files` (and skip `.venv*` directories) after B1/B3 caught a false positive on the compiled binary `.venv-verify/bin/ruff` when running pytest from a temporary `.venv-verify` inside the repo.
+- **Publication status:** **Not published.** Remote `PhilRice-Group-N/api-server` has no branches yet, and the initial publication workflow awaits an owner decision.
+
+### Final Validation Results (Part B, executed against `5ec198d`)
+
+1. **B1 — Fresh temporary venv hash-locked install:**
+   - Command: `python3.12 -m venv .venv-verify && .venv-verify/bin/pip install -q --require-hashes -r requirements-dev.lock` (deleted `.venv-verify` after B2–B6)
+   - Result: Exit `0`; 33 installed packages (`pip list --format=freeze | wc -l`), `.venv-verify` deleted afterwards (`VENV_VERIFY_DELETED: yes`).
+2. **B2 — Ruff lint and format check:**
+   - Command: `.venv-verify/bin/ruff check . && .venv-verify/bin/ruff format --check .`
+   - Result: Exit `0`; `All checks passed!` and `26 files already formatted`.
+3. **B3 — Full dual-engine `pytest` suite:**
+   - Command: `.venv-verify/bin/pytest -v`
+   - Result: Exit `0`; **`25 passed, 0 failed, 0 skipped, 1 warning in 0.91s`** (Starlette `TestClient` `httpx`/`httpx2` deprecation warning).
+4. **B4 — Alembic `upgrade head` → table check → `downgrade base` (SQLite & PostgreSQL):**
+   - Commands: `alembic upgrade head` / `downgrade base` on temporary SQLite file and local `gv-api-postgres` (`127.0.0.1:55432`).
+   - Result: Exit `0` on both engines. SQLite after upgrade: `['alembic_version']` (`0000_baseline`); after downgrade: `[]`. PostgreSQL after upgrade: `alembic_version` (`0000_baseline`); after downgrade: empty.
+5. **B5 — Live `uvicorn` `/v1/health` (DB up → stopped → restarted → DB downgraded):**
+   - Command: `.venv-verify/bin/uvicorn app.main:create_app --factory --host 127.0.0.1 --port 18001` against local Docker PostgreSQL (`0000_baseline`), followed by `docker compose stop postgres` and `docker compose start postgres`, then `alembic downgrade base`.
+   - Observed responses:
+     - DB up (initial): `HTTP 200` — `{"status":"ok","app_version":"0.1.0","database_reachable":true,"alembic_current_revision":"0000_baseline","alembic_head_revision":"0000_baseline","alembic_up_to_date":true}`
+     - DB stopped: `HTTP 503` — `{"status":"degraded","app_version":"0.1.0","database_reachable":false,"alembic_current_revision":null,"alembic_head_revision":"0000_baseline","alembic_up_to_date":false}`
+     - DB restarted: `HTTP 200` — `{"status":"ok","app_version":"0.1.0","database_reachable":true,"alembic_current_revision":"0000_baseline","alembic_head_revision":"0000_baseline","alembic_up_to_date":true}`
+     - Final PostgreSQL state: `alembic downgrade base` completed (empty `alembic_version`).
+6. **B6 — Layering forbidden-import detection test:**
+   - Test: `tests/test_layering.py::test_deliberate_forbidden_import_is_detected`
+   - Result: `PASSED` (verified in B3).
+7. **B7 — Docker image build, `torch` absence, and non-root user:**
+   - Command: `docker build -t gv-api-server:wg1 .`, `torch` spec check, and `id`.
+   - Result: Exit `0`; `python: 3.12.16 torch_spec: None`; `uid=999(gvuser) gid=999(gvuser) groups=999(gvuser)`.
+8. **B8 — Secret scan of tracked files and `.env` ignore check:**
+   - Command: `git ls-files | grep -vE '\.lock$|test_secret_hygiene\.py$' | xargs grep -nE ...` and `git check-ignore -v .env`.
+   - Result: Exit `0`; `SECRET_SCAN_MATCHES=0`; `.gitignore:6:.env	.env`.
+
 ## Known Issues and Limitations
 
-- **PostgreSQL major version pin:** `compose.yaml` and `.github/workflows/ci.yml` currently pin PostgreSQL **17** (`postgres:17-alpine`). Once the hosted Supabase development project's PostgreSQL major version is verified, both files must be updated to match it if it differs.
-- **Remote CI not yet run:** `.github/workflows/ci.yml` has not executed on GitHub Actions because `feat/backend-foundation` is local-only pending review and human push authorization.
-- **No independent audit yet:** Results above are AGY self-validation only; independent Codex review has not yet been performed.
+- **PostgreSQL 17.12 alignment (confirmed):** Hosted Supabase dev project confirmed on PostgreSQL **17.12** (2026-12-03); local `compose.yaml` (`postgres:17-alpine`, measured `17.12`) and `.github/workflows/ci.yml` match major version 17.
+- **Remote CI not yet run / unpublished:** `.github/workflows/ci.yml` has not executed on GitHub Actions because `feat/backend-foundation` is not published yet (remote `PhilRice-Group-N/api-server` has no branches yet and awaits an owner decision on initial publication).
+- **Independent Codex review pending:** AGY self-validation and Claude planner recheck on `3f38945` are complete; independent Codex review has not yet been performed.
 - **Starlette TestClient warning:** Starlette `1.10.0` emitted one `StarletteDeprecationWarning` regarding `httpx` vs `httpx2` during `pytest`; all 25 tests passed.
 
 ## Remaining Work
 
-1. Independent Codex review/audit of `api-server` commit `3f38945` on `feat/backend-foundation`.
-2. Human approval to push `feat/backend-foundation` (and verify GitHub Actions CI runs green remotely) and merge to `main`.
+1. Independent Codex review/audit of `api-server` `feat/backend-foundation` (`3f38945`..`5ec198d`).
+2. Owner decision on initial publication of `PhilRice-Group-N/api-server` (and remote CI verification).
 3. Resolution of pending Gate 0 database decisions before authorizing WG-2 (`M1`–`M3`).
 
 ## Related Architecture Documents
