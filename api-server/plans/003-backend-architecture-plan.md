@@ -4,6 +4,8 @@
 > Revision 2 applies the accepted corrections from [`005`](005-codex-viability-review.md); revision 3 applies the corrections from Codex's focused re-verification (005 addendum). See [`006`](006-planning-reconciliation.md). Corrections are tagged `[CX-nn]` / `[CX-Rnn]`.
 > Planning document only. No `api-server` code exists yet. Every route, module, diagram and example below is **planned and unexecuted**; examples are **synthetic and illustrative**. This plan uses the database design in [`002-database-schema-plan.md`](002-database-schema-plan.md).
 
+> **Supabase revision notice (2026-12-03).** The owner has asked for a Supabase-first platform. [`010-supabase-integration-plan.md`](010-supabase-integration-plan.md) proposes the resulting changes to the platform and storage rows of the stack table (§3), human authentication (§6), the `BlobStore` implementations and the auth endpoints in §7.3. Until the owner approves `010`, the text below is unchanged revision-3 history; where they conflict, `010` is the current proposal.
+
 ## Metadata
 
 | Field | Value |

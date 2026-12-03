@@ -3,6 +3,8 @@
 > **Status: PROPOSED — AWAITING HUMAN APPROVAL. Nothing here authorizes implementation.**
 > This plan explains **what** would be built first and **in which order** once the decisions in [`008`](008-gate-0-decision-guide.md) are approved. It is based on revision `8a012f2`. Codex's final verification of that revision ([`007`](007-codex-final-verification.md)) is **pending**, so the database details below may still change.
 
+> **Supabase revision notice (2026-12-03).** The owner has asked for a Supabase-first platform. [`010-supabase-integration-plan.md`](010-supabase-integration-plan.md) proposes the resulting changes to the identity table review (§2: `user_sessions` removed), migration step M1 and the implementation order (`010` §10). Until the owner approves `010`, the text below is the earlier proposal, unchanged; where they conflict, `010` is the current proposal.
+
 ## 1. Plain-English Summary
 
 - The full design keeps **20 Gate 1 tables** and **10 Gate 3A tables**. A table-by-table review (§2) found each one tied to a real feature, so none is removed.

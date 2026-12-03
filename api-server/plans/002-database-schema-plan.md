@@ -4,6 +4,8 @@
 > Revision 2 applies the accepted corrections from the independent review ([`005`](005-codex-viability-review.md)); revision 3 applies the corrections from Codex's focused re-verification (005 addendum). Each change is traced finding-by-finding in [`006`](006-planning-reconciliation.md). Corrections are tagged `[CX-nn]` / `[CX-Rnn]` in the text.
 > Planning document only. Every table, column, constraint and SQL fragment here is **proposed and unexecuted**. No database has been created and no migration has been run. Operational SQLAlchemy models and Alembic migrations will live in `api-server` after human approval; this repository keeps only the design and its rationale.
 
+> **Supabase revision notice (2026-12-03).** The owner has asked for a Supabase-first platform. [`010-supabase-integration-plan.md`](010-supabase-integration-plan.md) proposes the resulting changes to §3 (platform), `users` and `user_sessions` (§7.A), `assets.storage_backend` (§7.C) and the migration steps (§16). Gate 1 would drop from 20 to 19 tables. Until the owner approves `010`, the text below is unchanged revision-3 history; where they conflict, `010` is the current proposal.
+
 ## Metadata
 
 | Field | Value |

@@ -3,6 +3,8 @@
 > **Status: PROPOSED — DECISIONS AWAITING HUMAN APPROVAL.**
 > Every recommendation below is the Planner's **proposal**, not a decision. Nothing is approved until the human owner (and, where marked, the Research Adviser) answers. The guide is based on planning revision `8a012f2`, which has **not yet** passed Codex's final verification ([`007`](007-codex-final-verification.md) is pending).
 
+> **Supabase revision (2026-12-03).** At the owner's direction, [`010`](010-supabase-integration-plan.md) proposes a Supabase-first platform. Its decisions `SB-01`–`SB-08` are explained in §9 below and added to the response sheet. They **replace** the recommendations for `PD-02`, `OD-02` and `OD-01` (Gates 0–2), and narrow `OD-B07`. The original cards are kept unchanged for the record; answer the `SB-` rows instead.
+
 ## How to Use This Guide
 
 1. Read the short summary (§1) and the four categories (§2).
@@ -483,11 +485,11 @@ Reply per line with **Approve**, **Reject**, **Modify: …** or **Defer: until �
 |---|---|---|---|---|
 | APP-01 | Plan package as baseline | Approve WG-1 scope now; `002`/`003` after `007` | A | |
 | PD-01 | PostgreSQL + SQLite via SQLAlchemy/Alembic | Approve | A | |
-| PD-02 | Supabase not required | Approve | A | |
+| PD-02 | Supabase not required | **Superseded by SB-01** | A | — |
 | PD-05 | Producer-generated UUIDs | Approve | A | |
 | PD-06 | Science only in `grainvision_core` | Approve | A | |
-| OD-B07 | Docker Compose dev/demo | Approve | A | |
-| OD-02 | Local accounts + session cookie | Approve | B | |
+| OD-B07 | Docker Compose dev/demo | **Narrowed by SB-01:** Compose for tests and local work only | A | |
+| OD-02 | Local accounts + session cookie | **Superseded by SB-02** | B | — |
 | PD-03 | PCH-01–12 | Approve (PCH-11/12 with `L1`) | B | |
 | OD-15 | PCH-13–16 | Approve | B | |
 | PD-04 | Append-only triggers + grants | Approve | B | |
@@ -514,7 +516,31 @@ Reply per line with **Approve**, **Reject**, **Modify: …** or **Defer: until �
 | OD-18 | Evaluator rules (proposed defaults) | Adviser decision | C | |
 | OD-B05 | No dual evaluator/researcher accounts | Approve | C | |
 | OD-10 | Retention, backup, purge | Decide before research data | C | |
-| OD-01 | Central DB host | Defer to Gate 3A | D | |
+| OD-01 | Central DB host | **Gates 0–2: answered by SB-01;** later host decided with SB-05 | D | — |
 | OD-11 | Record `PhilRice-Group-N` | Approve | D | |
 | OD-12 | Structured provenance | Defer | D | |
 | OD-19 | No legacy-direct import before Gate 4 | Approve | D | |
+| **SB-01** | Hosted Supabase as shared dev database (Gates 0–2); Docker PostgreSQL for tests | Approve | A | |
+| **SB-07** | Alembic-only schema changes; only from `main` on the shared database | Approve | A | |
+| **SB-08** | New publishable/secret keys + asymmetric JWT signing keys | Approve | A | |
+| **SB-02** | Supabase Auth; roles only in `users`; sign-up off; `user_sessions` dropped | Approve | B (blocks M1) | |
+| **SB-03** | Supabase Storage private bucket behind `BlobStore`; masks stay inline | Approve | B (blocks WG-5 central storage) | |
+| **SB-04** | Data API off, grants revoked, RLS with no policies, no bucket policies | Approve | B (with M0/M1) | |
+| **SB-05** | Free plan for synthetic/pilot data only; confirm data rights and plan before research imagery | Approve | C (adviser on data rights) | |
+| **SB-06** | Human login on an offline lab host | Decide before Gate 2 | C | |
+
+---
+
+## 9. Supabase Decisions (`010`)
+
+| ID | Plain-English question | Options | Pros / cons | **Recommendation** and why | DB / Backend / FE-AI-Edge effect | Approver | Adviser? | Blocks | Latest gate | Status |
+|---|---|---|---|---|---|---|---|---|---|---|
+| SB-01 | Where does the team's **shared** development database live? | (a) Hosted Supabase project; Docker PostgreSQL for tests. (b) Docker PostgreSQL on each laptop only (earlier plan). | (a) one shared dataset, nothing to install for FE; internet needed and Free-plan limits. (b) fully offline, but no shared data. | **(a)**, owner's direction; the blueprint permits any PostgreSQL centrally. | DB: unchanged schema. BE: pooler connection. FE: points at the shared API. Edge: none. | Owner | No | WG-1 environment | Gate 0 | Proposed |
+| SB-02 | How do **people** log in? | (a) Supabase Auth, roles kept in our `users` table. (b) Local accounts in FastAPI (earlier plan). (c) Supabase Auth with roles in Supabase metadata. | (a) no password code, role safety kept; tokens can't be revoked before expiry (deactivation check covers it). (b) offline, but more code. (c) simplest, but the seniors' escalation path. | **(a)** | DB: `users.auth_user_id`, no `user_sessions`. BE: JWKS verifier. FE: `supabase-js` login. | Owner + BE (+ FE input) | No | M1, WG-4 | Gate 0 | Proposed |
+| SB-03 | Where are images, model files and exports stored centrally? | (a) Private Supabase bucket behind `BlobStore`, content-addressed. (b) Local disk on the API host. | (a) shared and durable, no server disk; 1 GB / 50 MB Free limits; Storage not in DB backups. (b) simple, but tied to one machine. | **(a)**; local disk stays for edge and tests. | DB: `storage_backend` value. BE: `SupabaseBlobStore`. FE: unchanged (streams via API). | Owner + BE | No | WG-5 central storage | Gate 1 | Proposed |
+| SB-04 | Can the browser talk to the database or bucket directly? | (a) No: Data API off, grants revoked, RLS with no policies. (b) Yes, with RLS policies (seniors' model). | (a) one enforcement point (FastAPI), blinding safe; no direct Supabase queries for FE. (b) faster FE prototyping, but two places to get security right. | **(a)** | DB: revoke + RLS in migrations. BE: none. FE: uses only the API. | Owner + BE + FE | No | M0/M1 | Gate 0 | Proposed |
+| SB-05 | When must we leave the Free plan, and may research imagery go to a cloud host? | (a) Free for synthetic/pilot data; decide plan and data rights before real research data. (b) Pay now. (c) Never put research imagery in the cloud (local host for Gate 3A). | (a) no cost now; (b) cost without need; (c) safest for rights, but loses sharing. | **(a)** | Ties to OD-10 and the blueprint dataset-rights item. | Owner + data custodian | **Yes** (data rights) | Uploading research data | Before research data is stored | Open |
+| SB-06 | How do people log in on a lab host with no internet (for example the Gate 2 Hybrid Bridge laptop)? | (a) Keep internet on the host for login. (b) A local token issuer only for offline stations. (c) Read-only results viewing without login, bound to localhost. | (a) no extra code, but needs connectivity; (b) works offline, adds a second login path; (c) easy, but weak control. | **Decide before Gate 2**; lean (a) if the lab has internet. | BE: optional second issuer. | Owner + BE + Edge | No | Gate 2 setup | Gate 2 | Open |
+| SB-07 | Who may change the shared database schema, and how? | (a) Only Alembic, only from `main`, only the backend developer. (b) Anyone, including dashboard edits. | (a) no drift (fixes the seniors' main defect); slower ad-hoc changes. (b) fast, but drift. | **(a)** | BE: drift check in CI. | Owner + BE | No | First migration on Supabase | Gate 0 | Proposed |
+| SB-08 | Which Supabase keys and token signing do we use? | (a) New publishable/secret keys + asymmetric JWT signing keys. (b) Legacy `anon`/`service_role` + shared JWT secret (seniors). | (a) current Supabase direction; keys rotatable; FastAPI never holds a signing secret. (b) deprecated by Supabase. | **(a)** | BE: JWKS verification. FE: publishable key. | Owner + BE | No | WG-1 config | Gate 0 | Proposed |
+
