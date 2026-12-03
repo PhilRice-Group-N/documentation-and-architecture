@@ -12,7 +12,7 @@ Chronological, commit-linked records of **actual** backend implementation. Speci
 | Update | Date | Scope | `api-server` Commit SHA(s) | Review Status |
 |---|---|---|---|---|
 | [`001-wg1-backend-foundation.md`](001-wg1-backend-foundation.md) | 2026-12-03 | WG-1 backend foundation (`GV-ARCH-03`) | `3f38945`, `1e0d760`, `5ec198d` | Self-validated (Codex 012 required corrections) |
-| [`002-wg1-audit-corrections.md`](002-wg1-audit-corrections.md) | 2026-12-03 | WG-1 Codex audit corrections (`GV-A01`–`GV-A04`, `E-012-2`) | `86fe43a`, `17afe36`, `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` | Independently verified at `d0db14d` (Codex `019`: PASS WITH NON-BLOCKING FINDINGS) & Owner-approved (`020`, unmerged) |
+| [`002-wg1-audit-corrections.md`](002-wg1-audit-corrections.md) | 2026-12-03 | WG-1 Codex audit corrections (`GV-A01`–`GV-A04`, `E-012-2`) | `86fe43a`, `17afe36`, `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` (merged at `a79432e`) | **Merged & Closed for WG-1 / M0** (Independently verified by Codex [`019`](../plans/019-wg1-independently-verified-closures.md): PASS WITH NON-BLOCKING FINDINGS; Owner-approved [`020`](../plans/020-wg1-final-human-approval-record.md); `main` CI [`47050627578`](https://github.com/PhilRice-Group-N/api-server/actions/runs/47050627578) passed) |
 
 ## What every update must record
 
