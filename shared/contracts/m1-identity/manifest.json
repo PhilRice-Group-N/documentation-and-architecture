@@ -1,0 +1,166 @@
+{
+  "contract_version": "m1-identity/0.2.0-proposed",
+  "status": "PROPOSED \u2014 provisional, not frozen",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "74e24cc53ebbc1f498fb6e257129a87169e407c0cc8109a3e3132cce18354eb5"
+    },
+    {
+      "path": "fixtures/audit-correlation.json",
+      "sha256": "27689ea2cc296c65fce34d4cc3a294c789aaea7f950b1725d2433b08c2705ceb"
+    },
+    {
+      "path": "fixtures/auth-me-200-active.json",
+      "sha256": "5ce32559d3c2c35e70ea9463ff84e94564f717a891658d4cc63e111d64d0b387"
+    },
+    {
+      "path": "fixtures/auth-me-200-evaluator.json",
+      "sha256": "2afdf99cd9311739298ae4483ff9af72b92141f6d5d0d5d56c10fc8865368ed3"
+    },
+    {
+      "path": "fixtures/auth-me-401-expired.json",
+      "sha256": "219dd848b610c3fd5dd1ad836b140a50c40220af4e6a19be033393a42c81ee0f"
+    },
+    {
+      "path": "fixtures/auth-me-401-invalid.json",
+      "sha256": "25198a9b9dc80b33819677f1660cde1e11d9823f379ad55a6b19e13277eb1de1"
+    },
+    {
+      "path": "fixtures/auth-me-401-malformed.json",
+      "sha256": "f26732bae73f3a40609360b80c9800edb9cbcb0b1518cda9297bbf30a9e0f649"
+    },
+    {
+      "path": "fixtures/auth-me-401-missing.json",
+      "sha256": "ddf0feb2977767b2bb80e199b7ff443adf067dd447367f7bbd861bca58882e16"
+    },
+    {
+      "path": "fixtures/auth-me-403-inactive.json",
+      "sha256": "7843a05ede11777997b3bfa09591d3ed5ea9a88f01f90c7020792b2c3443c9bf"
+    },
+    {
+      "path": "fixtures/auth-me-403-not-provisioned.json",
+      "sha256": "1768223732fcf0f25b357efce8868b91d087a89417850db0448e9539fc318b44"
+    },
+    {
+      "path": "fixtures/auth-me-503-database-unavailable.json",
+      "sha256": "f03c0b74d24d40e5d296d6eb5dd8d2ea540a57bddb65293d0c8634f2c722cbb1"
+    },
+    {
+      "path": "fixtures/auth-me-503-keys-unavailable.json",
+      "sha256": "fc953e297c9e5ba7beb5086bac1415ea2f204a8c4e3d9483523af90b029732c8"
+    },
+    {
+      "path": "fixtures/cors-actual-response-headers.json",
+      "sha256": "932ec2eb857c84254e8b0a4119c472651d5100a3efa1c227ce14e5faa98dcdd0"
+    },
+    {
+      "path": "fixtures/cors-preflight-allowed.json",
+      "sha256": "521a58268beafb4112f91b9d8a2ee19c2b175b981e91fa6e9bedb1b31e19b989"
+    },
+    {
+      "path": "fixtures/cors-preflight-disallowed.json",
+      "sha256": "d1dfa3ac26219d3bf49db80c27b94105b484bf429cbcb6233edc068e3dd266d9"
+    },
+    {
+      "path": "fixtures/users-create-422-validation-safe.json",
+      "sha256": "0d6d68cd8b1c0b362bb1c572936cc12b227f6e5d5ba41240e067ac3e15bb4544"
+    },
+    {
+      "path": "fixtures/users-create-L-200-replay.json",
+      "sha256": "b0d6b8d522b18a4333889e105105ee3d8d8f9773efaebbfe5c2c4f168a08aa82"
+    },
+    {
+      "path": "fixtures/users-create-L-201.json",
+      "sha256": "06da91da65e5c209c7cd55d561d77b40f150d50a2d0a813ae04fa5f789925b70"
+    },
+    {
+      "path": "fixtures/users-create-L-409-already-exists.json",
+      "sha256": "cb509479052d5ac0c79c859cba36e8c23283c35495327625d00a87b636ed9bec"
+    },
+    {
+      "path": "fixtures/users-create-L-422-verification-failed.json",
+      "sha256": "53ff6c74bfd0c69eddc0a3f48deea708795aace1c39e47d3e9a483217c087642"
+    },
+    {
+      "path": "fixtures/users-create-L-503-provider-unavailable.json",
+      "sha256": "f1831300a80a893b300ca7f13b6a09e3ef8a2735ede5bca288631b09d3e5b88a"
+    },
+    {
+      "path": "fixtures/users-create-P-200-replay-completed.json",
+      "sha256": "d5385fa3ccc4c3c0ca6e234af838810175d438eda2fb1e65ea56bf03f7f13c91"
+    },
+    {
+      "path": "fixtures/users-create-P-201.json",
+      "sha256": "82aa71fad6ee4b4f7837607b16a6edce24c9fa0961b7528f0184db90dae0bbf0"
+    },
+    {
+      "path": "fixtures/users-create-P-202-pending.json",
+      "sha256": "d6e90e960dabb1fe4c1a4d301773c384c41289f17785fa0a1c4656cf9cb364ea"
+    },
+    {
+      "path": "fixtures/users-create-P-202-replay-pending.json",
+      "sha256": "886c8a5def4178fc86c4a70c72c7fad89f89abaf8bb739d30c5d6efc24c662de"
+    },
+    {
+      "path": "fixtures/users-create-P-409-identity-unlinked.json",
+      "sha256": "cddc1d93f586ef99b14ce173f51d2d050f9bd19da2b17af4a3e1ffd4e7802084"
+    },
+    {
+      "path": "fixtures/users-create-P-409-in-progress.json",
+      "sha256": "d8facbfa0ebc3e41356279f1e1395d46ef0d60470c51e94ee723a2b28c2ba102"
+    },
+    {
+      "path": "fixtures/users-create-P-409-key-reuse.json",
+      "sha256": "d00f1e45ae2ac61c28430ee171d5596f4f8636aaa15ee4a0b6e062ac380208c9"
+    },
+    {
+      "path": "fixtures/users-create-P-422-provisioning-rejected.json",
+      "sha256": "903387ca0c88a243a980c6168839f0128fa9e13cb7dc82f9a44ab3958a2dc290"
+    },
+    {
+      "path": "fixtures/users-get-200-admin.json",
+      "sha256": "e8d2409ccff236a8968696327e02c53c3ce593341fc881cfa6b38ae89601d8d7"
+    },
+    {
+      "path": "fixtures/users-get-403-evaluator-existing.json",
+      "sha256": "c8d1fc2c7624b8cffd9681dd8c9093b83d40c67269304293c2a5eb719c5fd380"
+    },
+    {
+      "path": "fixtures/users-get-403-evaluator-nonexistent.json",
+      "sha256": "a579258d1719bc842ded488461298b28a1b22333743d3890fe4367dee4a00c67"
+    },
+    {
+      "path": "fixtures/users-get-404-admin.json",
+      "sha256": "b090023a78a253154761359424a0cc5c91bf48f05b771087b656e476d2e1f753"
+    },
+    {
+      "path": "fixtures/users-list-200-admin.json",
+      "sha256": "74a070a22c99f43408a0320b2d475f2a9665afdc40078fc72912cc77ea7b6488"
+    },
+    {
+      "path": "fixtures/users-list-200-last-page.json",
+      "sha256": "ce588b84e33fb4d6188a321bd2fb7886033fbe7fc176d7cac22e3fd4b43d2322"
+    },
+    {
+      "path": "fixtures/users-list-403-operator.json",
+      "sha256": "5b3a45ae32c0335370c46c0b99e6077f66b977104fac7d28fc9f3092ca2cf264"
+    },
+    {
+      "path": "fixtures/users-patch-200-deactivate.json",
+      "sha256": "78b2ed84120d526faa978e31d46c79de8d349b2deb6837df292aa9f1ed3791c1"
+    },
+    {
+      "path": "fixtures/users-patch-409-last-admin.json",
+      "sha256": "b656ea4d736d3676b83e4ea02b6d73f14dccefbdb0622b6a8ef931cbcb61f2cf"
+    },
+    {
+      "path": "fixtures/users-patch-409-version-conflict.json",
+      "sha256": "e8186b98b108a9846cbefed3b417230d7af0d10a5aecfd453f9d47bcef4d2fca"
+    },
+    {
+      "path": "openapi-compatibility-notes.md",
+      "sha256": "f83118715867e3cf7f35d327d75ec58c412c00cd282b8fb96498ca1646b21045"
+    }
+  ]
+}

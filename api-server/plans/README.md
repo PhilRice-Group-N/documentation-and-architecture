@@ -2,6 +2,8 @@
 
 Lightweight technical plans supplementing GitHub Issues for `api-server`.
 
+> **M1 identity: PROPOSED** — see [`022`](022-m1-identity-design-reconciliation.md) (reconciles [`016`](016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+
 - **Source Repository:** `PhilRice-Group-N/api-server`
 - **Responsible Contributors:** Backend Developer (and AI planning/implementation agents)
 - **Template to Use:** [`../../templates/implementation-plan.md`](../../templates/implementation-plan.md)
@@ -38,7 +40,7 @@ Lightweight technical plans supplementing GitHub Issues for `api-server`.
 | [`013-database-final-verification.md`](013-database-final-verification.md) — independent Codex final verification of database schema revision 3 (verdict: VIABLE WITH REQUIRED REVISIONS; preserved verbatim) | INDEPENDENT AUDIT |
 | [`014-supabase-and-m1-readiness-audit.md`](014-supabase-and-m1-readiness-audit.md) — independent Codex Supabase design and M1 readiness audit (verdict: NOT READY; preserved verbatim) | INDEPENDENT AUDIT |
 | [`015-foundational-audit-reconciliation.md`](015-foundational-audit-reconciliation.md) — reconciliation register tracking findings from Codex reports `012`, `013`, and `014` (`016` remains on open PR #2 / `docs/foundational-audit-reconciliation`) | RECONCILIATION REGISTER |
-| `016-corrected-m1-implementation-readiness.md` — proposed corrected M1 design (intentionally **not** merged to `main`; preserved on open PR [`#2`](https://github.com/PhilRice-Group-N/documentation-and-architecture/pull/2) / `docs/foundational-audit-reconciliation`) | PROPOSED — UNMERGED (PR #2) |
+| [`016-corrected-m1-implementation-readiness.md`](016-corrected-m1-implementation-readiness.md) — recovered verbatim from PR [`#2`](https://github.com/PhilRice-Group-N/documentation-and-architecture/pull/2) @ `f588089`; reconciled by [`022`](022-m1-identity-design-reconciliation.md) | PROPOSED |
 | [`017-wg1-audit-corrections-reverification.md`](017-wg1-audit-corrections-reverification.md) — independent Codex re-verification of Pass 1 (`86fe43a`; verdict: REQUIRED CORRECTIONS BEFORE APPROVAL; preserved verbatim) | INDEPENDENT AUDIT (SUPERSEDED BY `019`) |
 | [`017-codex-focused-reverification.md`](017-codex-focused-reverification.md) — independent Codex focused re-verification and approval traceability assessment (preserved verbatim) | INDEPENDENT AUDIT |
 | [`017-wg1-audit-corrections-reverification-addendum.md`](017-wg1-audit-corrections-reverification-addendum.md) — independent Codex isolated rerun addendum for `86fe43a` (preserved verbatim) | INDEPENDENT AUDIT |
@@ -46,5 +48,6 @@ Lightweight technical plans supplementing GitHub Issues for `api-server`.
 | [`019-wg1-independently-verified-closures.md`](019-wg1-independently-verified-closures.md) — independent Codex closure of GV-A01 and GV-A03 at `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` (verdict: PASS WITH NON-BLOCKING FINDINGS; preserved verbatim) | INDEPENDENT AUDIT — FINAL WG-1 PASS |
 | [`020-wg1-final-human-approval-record.md`](020-wg1-final-human-approval-record.md) — verbatim owner final approval of WG-1 / M0 at `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` (merged to `api-server` `main` at `a79432e`) | RECORD OF HUMAN DECISIONS |
 | [`021-wg1-local-postgres-fallback-clarification.md`](021-wg1-local-postgres-fallback-clarification.md) — verbatim owner clarification approving the audited non-CI local Compose loopback fallback (`127.0.0.1:55432/postgres`) under mandatory GV-A01 guards | RECORD OF HUMAN DECISIONS (ADDENDUM TO `020`) |
+| [`022-m1-identity-design-reconciliation.md`](022-m1-identity-design-reconciliation.md) — M1 identity reconciliation and decision packet (`BE-M1-01`, [`api-server#2`](https://github.com/PhilRice-Group-N/api-server/issues/2)) | PROPOSED — AWAITING INDEPENDENT REVIEW AND OWNER DECISIONS |
 
 Consolidated specifications derived from these plans: [`../architecture/`](../architecture/README.md) and [`../database/`](../database/README.md). Plans remain the historical record and are not rewritten.

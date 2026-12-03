@@ -1,9 +1,10 @@
 # Data Dictionary
 
 > **Status: PROPOSED — not approved for implementation unless listed as authorized in the README status table. Nothing described here is implemented. Table design is pending approval (APP-01 covers WG-1 only); scientific columns also depend on OD-03, OD-04, OD-05 and OD-14.**
-> Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/002`](../plans/002-database-schema-plan.md) (revision 3, `8a012f2`) §7; `users`/`user_sessions`/`assets.storage_backend` revised by [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03). Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
+> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+> Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/002`](../plans/002-database-schema-plan.md) (revision 3, `8a012f2`) §7; `users`/`user_sessions`/`assets.storage_backend` revised by [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03); M1 identity tables reconciled by [`plans/022`](../plans/022-m1-identity-design-reconciliation.md#7-proposed-m1-schema). Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
 
-Every proposed table, column by column. **No GrainVision domain table exists yet** in any database. Gate 1 has **19** proposed tables and Gate 3A **10**; see [`migration-strategy.md`](migration-strategy.md) for build order.
+Every proposed table, column by column. **No GrainVision domain table exists yet** in any database. Gate 1 has **19** proposed tables (**20** with `account_provisioning` if M1-D4 is approved; see [`022` §7.5](../plans/022-m1-identity-design-reconciliation.md#75-table-counts)) and Gate 3A **10**; see [`migration-strategy.md`](migration-strategy.md) for build order.
 
 ## 7. Data Dictionary
 
@@ -11,23 +12,69 @@ Each table lists: purpose, owner, objectives/tasks, columns, keys, constraints, 
 
 ### 7.A Identity and Access
 
-#### `users` — Gate 1 (P0) — mutable
-- **Purpose:** GrainVision's own record of each person who may use the dashboard or API, and their **one** role. Login itself is handled by Supabase Auth (SB-02, approved); this table holds authorization only.
-- **Owner:** `api-server`. **Objectives:** DO-3.2, BE-OBJ-02, BE-OBJ-06. **Task:** `GV-API-01`.
+**Common rules for M1 identity tables — PROPOSED ([`022` §7](../plans/022-m1-identity-design-reconciliation.md#7-proposed-m1-schema)):**
 
-| Column | Type | Null | Default | Notes |
+- **Location:** PostgreSQL schema `gv` (M1-D3); SQLite main database via SQLAlchemy `schema_translate_map={"gv": None}`.
+- **Keys:** `Uuid` primary keys generated in the application with `uuid.uuid4()` (PD-05). No database default for IDs; no sequences.
+- **Time:** `UtcDateTime` type (`timestamptz` on PostgreSQL; fixed-width `YYYY-MM-DDTHH:MM:SS.ffffff+00:00` text on SQLite). Naive datetimes are rejected on write. Values come from one application clock function `utc_now()`; no database `now()` defaults, so both engines store identical values.
+- **API serialization:** RFC 3339 UTC with `Z` (e.g. `2026-12-03T08:15:30.123456Z`); clients must accept 0–6 fractional digits.
+- **Deletion:** none. `DELETE` and `TRUNCATE` are refused by triggers and absent from runtime grants.
+
+#### `users` — Gate 1 (P0, M1) — PROPOSED, mutable (column-limited; [`022` §7.1](../plans/022-m1-identity-design-reconciliation.md#71-users--authorization-and-provenance-anchor-m1-d1))
+
+- **Purpose:** GrainVision's authorization and provenance anchor for each person who may use the dashboard or API, holding their **one** role. Login itself is handled by Supabase Auth (SB-02, approved); this table holds authorization only. Proposed under M1-D1.
+- **Owner:** `api-server`. **Objectives:** DO-3.1, DO-3.2, BE-OBJ-01, BE-OBJ-02, BE-OBJ-06. **Tasks:** `GV-ARCH-03`, `GV-API-01`.
+
+| Column | Type | Null | Default | Constraints / notes |
 |---|---|---|---|---|
-| `id` | Uuid | No | uuid4 | PK (GrainVision's own key, referenced by evidence tables) |
-| `auth_user_id` | Uuid | No | | UK; the Supabase Auth user id (JWT `sub`). **No FK to `auth.users`**: that schema is Supabase-managed and does not exist on SQLite or test PostgreSQL |
-| `display_name` | Text | No | | |
-| `role` | Text | No | | `CHECK IN ('admin','researcher','operator','evaluator')` — one role per user so evaluator accounts cannot hold prediction-reading roles |
-| `is_active` | Boolean | No | true | Checked on **every** request; deactivate instead of delete |
-| `created_by_user_id` | Uuid | Yes | | FK `users` (null for the bootstrap admin) |
-| `created_at` | DateTime | No | now | |
-| `deactivated_at` | DateTime | Yes | | |
+| `id` | Uuid | No | app `uuid4` | PK. Referenced by evidence tables; never the Supabase UID |
+| `auth_user_id` | Uuid | No | — | UK `uq_users_auth_user_id`. Supabase `sub`. Immutable. No FK to `auth.users` |
+| `display_name` | Text | No | — | `CHECK (length(display_name) BETWEEN 1 AND 120 AND display_name = trim(display_name))` |
+| `role` | Text | No | — | `CHECK (role IN ('admin','researcher','operator','evaluator'))` — one role per user so evaluator accounts cannot hold prediction-reading roles |
+| `is_active` | Boolean | No | `true` | Checked on every request; `CHECK (is_active = (deactivated_at IS NULL))` |
+| `creation_source` | Text | No | — | **Proposed (`022` X-05).** `CHECK (creation_source IN ('bootstrap','admin','recovery'))`. Immutable |
+| `bootstrap_slot` | SmallInteger | Yes | — | UK. `CHECK (bootstrap_slot = 1)`. `CHECK ((bootstrap_slot IS NOT NULL) = (creation_source = 'bootstrap'))`. Immutable |
+| `created_by_user_id` | Uuid | Yes | — | FK `users(id)` `ON DELETE RESTRICT`. `CHECK ((created_by_user_id IS NULL) = (creation_source IN ('bootstrap','recovery')))`. `CHECK (created_by_user_id IS NULL OR created_by_user_id <> id)`. Immutable |
+| `created_at` | UtcDateTime | No | app | Immutable |
+| `updated_at` | UtcDateTime | No | app | `CHECK (updated_at >= created_at)` |
+| `deactivated_at` | UtcDateTime | Yes | — | Set on deactivation, cleared on reactivation |
+| `deactivated_by_user_id` | Uuid | Yes | — | FK `users(id)` `ON DELETE RESTRICT`. `CHECK (is_active = false OR deactivated_by_user_id IS NULL)`. NULL for system deactivation (audit says which) |
+| `version` | Integer | No | `1` | `CHECK (version >= 1)`. Incremented by exactly 1 on every update (trigger on both engines rejects any other change) |
 
-- **Indexes:** UK `auth_user_id`. **Lifecycle:** never deleted (referenced by evidence). **Access:** one lookup by `auth_user_id` per authenticated request. **Security:** rows are created only by an admin through `POST /v1/users` or by the one-time `scripts/bootstrap_admin.py`; the role is never read from Supabase `user_metadata`/`app_metadata`, sign-up data or the browser (fixes predecessor P-07). No passwords or session tokens are stored by GrainVision.
-- **Removed by `010`:** `username`, `password_hash`, and the whole `user_sessions` table (Supabase holds refresh tokens; FastAPI is stateless per request).
+- **Indexes:** UK `auth_user_id` (`uq_users_auth_user_id`); UK `bootstrap_slot`; `ix_users_role_active (role, is_active)` (last-admin count, list filter); `ix_users_created_at_id (created_at, id)` (cursor pagination).
+- **Mutation:** runtime may change only `display_name`, `role`, `is_active`, `updated_at`, `deactivated_at`, `deactivated_by_user_id`, `version` (trigger on both engines + PostgreSQL column-level `UPDATE` grant). Re-linking is not allowed: a new provider identity gets a new row and the old row stays deactivated.
+- **Retention:** rows kept for ever (OD-10 decides any later pseudonymization; audit and evidence rows are not edited).
+- **RLS & grants:** PostgreSQL schema `gv` with RLS enabled and explicit `gv_runtime` policies (`users_rt_select`, `users_rt_insert`, `users_rt_update`); see [`022` §6.2](../plans/022-m1-identity-design-reconciliation.md#62-permission-matrix-postgresql) and [`security-and-asset-storage.md`](security-and-asset-storage.md).
+- **Audit:** every insert or update has a same-transaction `audit_events` row (`§7.K`).
+- **Personal data held:** `display_name` only. No email, password or session token is stored in `users` (`username`, `password_hash`, and `user_sessions` were removed by `010`; roles are never read from Supabase metadata or the browser, fixing predecessor P-07).
+
+#### `account_provisioning` — PROPOSED, exists only if M1-D4 is approved (Package P)
+
+- **Purpose:** Durable workflow record of each admin request to create a provider identity and link it (`POST /v1/users` under Package P), so a crash or lost response between Supabase Auth and the database can always be resolved without unsafe automatic deletion ([`016` §2.3](../plans/016-corrected-m1-implementation-readiness.md#23-account_provisioning-new-table-proposed-needs-m1-d4), amended by [`022` §7.3](../plans/022-m1-identity-design-reconciliation.md#73-account_provisioning--only-if-m1-d4--approve-package-p) and [`§8.3`](../plans/022-m1-identity-design-reconciliation.md#83-package-p--durable-server-side-provisioning-016-45-amended)). Not created if M1-D4 is declined (Package L).
+- **Owner:** `api-server`. **Objectives:** DO-3.1, BE-OBJ-01. **Tasks:** `GV-ARCH-03`, `GV-API-01`.
+
+| Column | Type | Null | Default | Constraints / notes |
+|---|---|---|---|---|
+| `id` | Uuid | No | app `uuid4` | PK = `operation_id` returned to the client |
+| `requested_by_user_id` | Uuid | No | — | FK `users(id)` `ON DELETE RESTRICT` |
+| `idempotency_key` | Uuid | No | — | **Amended (`022` §7.3, X-10):** `Uuid` taken from the request **body** (matching `/v1` convention). UK `(requested_by_user_id, idempotency_key)` |
+| `request_sha256` | Text | No | — | SHA-256 of canonical JSON `{"display_name","email","role"}` (keys sorted, email trimmed and lower-cased, display name trimmed), excluding `idempotency_key`. Same key + different body → `409 idempotency_key_reuse` |
+| `email_normalized` | Text | No | — | Trimmed, lower-cased. Personal data; retention under OD-10 (proposed default for owner review: keep while open and for 30 days after a terminal state, then null via an owner-run maintenance revision; later decision, not M1) |
+| `display_name` | Text | No | — | Validated (`length BETWEEN 1 AND 120`, trimmed) |
+| `requested_role` | Text | No | — | `CHECK (requested_role IN ('admin','researcher','operator','evaluator'))` |
+| `state` | Text | No | — | `CHECK (state IN ('requested','auth_created','completed','failed','needs_attention','abandoned'))` |
+| `auth_user_id` | Uuid | Yes | — | Set once when the Auth identity is known and verified as created by this operation |
+| `user_id` | Uuid | Yes | — | FK `users(id)` `ON DELETE RESTRICT`. Set once at completion. `CHECK (state <> 'completed' OR (auth_user_id IS NOT NULL AND user_id IS NOT NULL))` |
+| `attempt_count` | Integer | No | `0` | `CHECK (attempt_count >= 0)` |
+| `last_error_class` | Text | Yes | — | Enumerated class only (e.g. `provider_timeout`, `provider_rejected`, `identity_conflict`, `db_error`, `compensation_failed`, `lookup_cap_exceeded`) |
+| `created_at` | UtcDateTime | No | app | Immutable |
+| `updated_at` | UtcDateTime | No | app | `CHECK (updated_at >= created_at)` |
+| `completed_at` | UtcDateTime | Yes | — | Set on a terminal state |
+| `version` | Integer | No | `1` | `CHECK (version >= 1)`. Optimistic concurrency |
+
+- **Indexes & constraints:** UK `(requested_by_user_id, idempotency_key)`; partial UK `uq_prov_open_email (email_normalized) WHERE state IN ('requested','auth_created','needs_attention')` (supported by PostgreSQL and SQLite ≥ 3.8).
+- **Mutation & RLS:** transition trigger enforcing the state machine arrows of [`016` §5.2](../plans/016-corrected-m1-implementation-readiness.md#52-state-machine); set-once `auth_user_id`, `user_id` and identity columns; column-limited PostgreSQL `UPDATE` grant (`state, auth_user_id, user_id, attempt_count, last_error_class, updated_at, completed_at, version`) with `gv_runtime` policies (`prov_rt_select`, `prov_rt_insert`, `prov_rt_update`; [`022` §6.2](../plans/022-m1-identity-design-reconciliation.md#62-permission-matrix-postgresql)); no `DELETE`.
+- **Classification:** mutable workflow state, **not** scientific evidence. Its audit trail lives in `audit_events`.
 
 #### `devices` — Gate 1 (P0) — mutable (identity fields write-once)
 - **Purpose:** Registered capture devices (legacy Pi, Pi 5, replay station). Holds **acquisition** hardware profile, distinct from the execution `hardware_profile` recorded on runs (contracts "Acquisition vs. Execution Profile Separation").
@@ -586,15 +633,26 @@ The current answer is the highest version (a view, `current_adjudications`).
 
 ### 7.K Reporting and Traceability
 
-#### `audit_events` — Gate 1 (P0, small) — append-only
-| Column | Type | Null | Notes |
-|---|---|---|---|
-| `id` | Uuid | No | PK |
-| `occurred_at` | DateTime | No | |
-| `actor_type` | Text | No | `CHECK IN ('user','device','system')` |
-| `actor_id` | Uuid | Yes | |
-| `action` | Text | No | e.g. `user.login_failed`, `device.registered`, `device.credential_rotated`, `role.changed`, `evaluator.access_denied`, `sync.conflict_quarantined`, `export.generated` |
-| `entity_type`, `entity_id` | Text | Yes | |
-| `outcome` | Text | No | `CHECK IN ('success','denied','error')` |
-| `request_id` | Text | Yes | Correlates with logs |
-| `detail_json` | JSON | Yes | Non-secret context only |
+#### `audit_events` — Gate 1 (P0, M1) — PROPOSED, append-only ([`022` §7.2](../plans/022-m1-identity-design-reconciliation.md#72-audit_events--append-only-m1-d1-m1-d2))
+
+- **Purpose:** Append-only security and lifecycle audit log (proposed under M1-D1, M1-D2). Common M1 rules in `§7.A` apply.
+
+| Column | Type | Null | Default | Constraints / notes |
+|---|---|---|---|---|
+| `id` | Uuid | No | app `uuid4` | PK |
+| `occurred_at` | UtcDateTime | No | app | |
+| `actor_type` | Text | No | — | `CHECK (actor_type IN ('user','device','system'))` |
+| `actor_id` | Uuid | Yes | — | `users.id` for `user`; NULL for `system`; NULL for a valid token without a row. `CHECK (actor_type <> 'system' OR actor_id IS NULL)`. No FK (polymorphic) |
+| `action` | Text | No | — | `CHECK (length(action) BETWEEN 3 AND 64)`. Application allowlist below |
+| `entity_type` | Text | Yes | — | `CHECK ((entity_type IS NULL) = (entity_id IS NULL))` |
+| `entity_id` | Text | Yes | — | Text, because later entities include non-UUID keys (`kernel_id`) |
+| `outcome` | Text | No | — | `CHECK (outcome IN ('success','denied','error'))` |
+| `request_id` | Text | Yes | — | Server-generated `req_<32 hex>` (`022` R-02); NULL for CLI events |
+| `detail_json` | JSON (JSONB on PostgreSQL) | Yes | — | Per-action key allowlist, ≤ 4 KiB serialized (application check) |
+
+- **Indexes:** `ix_audit_occurred_at (occurred_at)`; `ix_audit_entity (entity_type, entity_id)`; `ix_audit_actor (actor_type, actor_id)`.
+- **M1 action allowlist (proposed, replaces earlier examples per [`022` X-15](../plans/022-m1-identity-design-reconciliation.md#4-contradiction-register-every-conflicting-passage-has-a-disposition)):** `user.created`, `user.updated`, `user.role_changed`, `user.deactivated`, `user.reactivated`, `user.link_failed` (Package L), `user.provisioning_requested`, `user.provisioning_failed`, `user.provisioning_needs_attention`, `user.provisioning_abandoned`, `user.auth_identity_deleted` (Package P), `system.bootstrap_admin`, `system.admin_recovered`, `system.admin_deactivated_by_recovery`, `auth.account_not_provisioned`, `auth.account_inactive`, `authz.forbidden`. Later milestones extend this allowlist via reviewed changes; invalid/expired/malformed tokens are logged only and never written to `audit_events` (`022` X-07).
+- **Detail allowlist:** UUIDs, role names, state names, error *classes*, `version` numbers, `authorization_ref` (CLI), and for denials `auth_subject`, `method`, `route_template`. Never tokens, passwords, keys, emails, provider error text, request bodies or validation inputs.
+- **Transactions:** success mutation + audit in one transaction (audit failure rolls back → `500`). Denials and provider/link failures: separate short transaction after the request transaction, best-effort (failure → `error` log + counter; response unchanged).
+- **Protection (PD-04 M1 portion, proposed):** row triggers refuse `UPDATE`/`DELETE` (both engines); statement trigger refuses `TRUNCATE` (PostgreSQL); `SELECT`/`INSERT` only with explicit `gv_runtime` policies (`audit_rt_select`, `audit_rt_insert`), and no grant or policy for `UPDATE`/`DELETE`/`TRUNCATE` ([`022` §6.2](../plans/022-m1-identity-design-reconciliation.md#62-permission-matrix-postgresql)). Stated limit: a compromised runtime can still insert false rows.
+- **Retention:** never deleted in M1; OD-10 governs any future purge via the owner-only maintenance exception ([`016` §8](../plans/016-corrected-m1-implementation-readiness.md#8-audit-evidence-protection--pd-04-m1-portion-recommendation-owner-decision)).
