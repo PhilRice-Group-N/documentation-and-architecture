@@ -1,6 +1,6 @@
 # Configuration, Environments and Secrets
 
-> **Status: MIXED — Full specification PROPOSED.** Only the WG-1 local settings subset (`Settings`, `.env.example` with placeholders, local SQLite/Docker PostgreSQL config, and sanitized Pydantic startup validation diagnostics) is authorized (`011` `APP-01`), independently verified (`019`, GV-A04 closed for tested settings-validation paths), and owner-approved (`020`) at `api-server` `d0db14d` (PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1), manual merge pending). Live Supabase/Auth/Storage settings, local test token issuer, and live blob backends are **reserved placeholders / PROPOSED** only (see [`../APPROVALS.md`](../APPROVALS.md)).
+> **Status: MIXED — Full specification PROPOSED.** The WG-1 local settings subset (`Settings`, `.env.example` with placeholders, local SQLite/Docker PostgreSQL configuration, and sanitized Pydantic startup diagnostics) is authorized (`011` `APP-01`), independently verified (`019`), and owner-approved (`020`). It merged through backend PR [#1](https://github.com/PhilRice-Group-N/api-server/pull/1). The subsequent GV-A04 diagnostics correction is recorded in [update 003](../updates/003-gv-a04-diagnostic-closure.md). Live Supabase/Auth/Storage settings, the local test token issuer, and live blob backends remain **reserved placeholders / PROPOSED**. See the [approval index](../APPROVALS.md).
 > Sources: [`plans/003`](../plans/003-backend-architecture-plan.md) (revision 3, `8a012f2`) §12; [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03) §7, §11.
 
 ## Plain-English summary
@@ -37,7 +37,9 @@ The same code runs in three places, chosen only by configuration:
 
 The **publishable** key is a `web-dashboard` setting, not an `api-server` one. The removed revision-3 settings `GV_SESSION_TTL_SECONDS` and `GV_COOKIE_SECURE` no longer apply (no server sessions).
 
-Settings are validated at start-up; the process refuses to start on invalid or unsafe production values. Secret values are typed as secrets so they never appear in logs, error messages or `repr()`.
+Settings validation rejects invalid or unsafe production configuration. `SecretStr` masks secrets in representations, and the sanitized startup diagnostic exposes field names and error types. Raw Pydantic errors with inputs enabled still hold submitted values and must be treated as sensitive.
+
+Shared URL validation checks PostgreSQL option names and documented mode values in both Alembic modes. Offline SQL generation can still accept settings that libpq checks only when connecting. Online Alembic sanitizes PostgreSQL driver errors during connection acquisition. [Verified scope and limits](../updates/003-gv-a04-diagnostic-closure.md#known-limitations)
 
 ## Connection notes for Supabase
 

@@ -163,6 +163,8 @@ Envelope (aligned with the contracts page's `409` example):
 | `422` | Pydantic validation; `asset_hash_mismatch`; `missing_dependency` |
 | `503` | `database_unavailable`, `blob_store_unavailable`, `auth_keys_unavailable` (JWKS cannot be fetched and no fresh cached keys) |
 
+Implemented request-validation 422 items expose `type`, `loc`, and `msg`. A top-level `extra_forbidden` item has `loc: ["body"]`. Nested errors retain their containing model location. Custom validators must use static or schema-derived messages without interpolating submitted values. [Verified scope and remaining diagnostic limits](../updates/003-gv-a04-diagnostic-closure.md#known-limitations)
+
 Job failures are reported in `GET /v1/runs/{run_id}` (`job_status = "failed"`, `last_error_class`, sanitized `last_error`), not as HTTP errors. Error messages never include file-system paths, SQL or secrets.
 
 ### 14.3 Sample creation and image acquisition (planned)
