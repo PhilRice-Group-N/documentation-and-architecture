@@ -479,16 +479,18 @@ These do **not** block Gate 1 backend work. Owners and wording are from the blue
 
 ## 8. Response Sheet
 
+> **Owner responses recorded 2026-12-03** (see [`011`](011-platform-and-wg1-approval-record.md)). Rows without a response are still pending.
+
 Reply per line with **Approve**, **Reject**, **Modify: …** or **Defer: until …**.
 
 | ID | Decision (short) | Planner recommendation | Cat. | Your response |
 |---|---|---|---|---|
-| APP-01 | Plan package as baseline | Approve WG-1 scope now; `002`/`003` after `007` | A | |
-| PD-01 | PostgreSQL + SQLite via SQLAlchemy/Alembic | Approve | A | |
+| APP-01 | Plan package as baseline | Approve WG-1 scope now; `002`/`003` after `007` | A || **Approved 2026-12-03:** WG-1 scaffolding only |
+| PD-01 | PostgreSQL + SQLite via SQLAlchemy/Alembic | Approve | A || **Approved 2026-12-03** |
 | PD-02 | Supabase not required | **Superseded by SB-01** | A | — |
-| PD-05 | Producer-generated UUIDs | Approve | A | |
-| PD-06 | Science only in `grainvision_core` | Approve | A | |
-| OD-B07 | Docker Compose dev/demo | **Narrowed by SB-01:** Compose for tests and local work only | A | |
+| PD-05 | Producer-generated UUIDs | Approve | A || **Approved 2026-12-03** |
+| PD-06 | Science only in `grainvision_core` | Approve | A || **Approved 2026-12-03** |
+| OD-B07 | Docker Compose dev/demo | **Narrowed by SB-01:** Compose for tests and local work only | A || **Approved 2026-12-03** (Docker PostgreSQL for local dev and tests) |
 | OD-02 | Local accounts + session cookie | **Superseded by SB-02** | B | — |
 | PD-03 | PCH-01–12 | Approve (PCH-11/12 with `L1`) | B | |
 | OD-15 | PCH-13–16 | Approve | B | |
@@ -520,14 +522,14 @@ Reply per line with **Approve**, **Reject**, **Modify: …** or **Defer: until �
 | OD-11 | Record `PhilRice-Group-N` | Approve | D | |
 | OD-12 | Structured provenance | Defer | D | |
 | OD-19 | No legacy-direct import before Gate 4 | Approve | D | |
-| **SB-01** | Hosted Supabase as shared dev database (Gates 0–2); Docker PostgreSQL for tests | Approve | A | |
-| **SB-07** | Alembic-only schema changes; only from `main` on the shared database | Approve | A | |
-| **SB-08** | New publishable/secret keys + asymmetric JWT signing keys | Approve | A | |
-| **SB-02** | Supabase Auth; roles only in `users`; sign-up off; `user_sessions` dropped | Approve | B (blocks M1) | |
-| **SB-03** | Supabase Storage private bucket behind `BlobStore`; masks stay inline | Approve | B (blocks WG-5 central storage) | |
-| **SB-04** | Data API off, grants revoked, RLS with no policies, no bucket policies | Approve | B (with M0/M1) | |
-| **SB-05** | Free plan for synthetic/pilot data only; confirm data rights and plan before research imagery | Approve | C (adviser on data rights) | |
-| **SB-06** | Human login on an offline lab host | Decide before Gate 2 | C | |
+| **SB-01** | Hosted Supabase as shared dev database (Gates 0–2); Docker PostgreSQL for tests | Approve | A || **Approved 2026-12-03** |
+| **SB-07** | Alembic-only schema changes; only from `main` on the shared database | Approve | A || **Approved 2026-12-03** |
+| **SB-08** | New publishable/secret keys + asymmetric JWT signing keys | Approve | A || **Approved 2026-12-03** |
+| **SB-02** | Supabase Auth; roles only in `users`; sign-up off; `user_sessions` dropped | Approve | B (blocks M1) || **Approved 2026-12-03** |
+| **SB-03** | Supabase Storage private bucket behind `BlobStore`; masks stay inline | Approve | B (blocks WG-5 central storage) || **Approved 2026-12-03** |
+| **SB-04** | Data API off, grants revoked, RLS with no policies, no bucket policies | Approve | B (with M0/M1) || **Approved 2026-12-03** |
+| **SB-05** | Free plan for synthetic/pilot data only; confirm data rights and plan before research imagery | Approve | C (adviser on data rights) || **Deferred:** synthetic / authorized pilot data only; research uploads and paid plans need owner + adviser approval |
+| **SB-06** | Human login on an offline lab host | Decide before Gate 2 | C || **Deferred:** resolve before the relevant Gate 2 integration |
 
 ---
 
