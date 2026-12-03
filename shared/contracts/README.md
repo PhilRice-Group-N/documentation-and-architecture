@@ -16,7 +16,7 @@ Cross-repository interface documentation covering APIs, shared data structures, 
 - AI inference output contracts (`gv-kernel-v1.0` from `grainvision_core`)
 - Edge synchronization and idempotency contracts (`/v1/edge/sync`, `idempotency_key`, `payload_sha256`)
 - Standard error contracts and status codes
-- [`m1-identity/`](m1-identity/README.md) — provisional M1 human-identity HTTP contract fixtures and OpenAPI compatibility notes (`m1-identity/0.2.0-proposed`; **PROPOSED**, not frozen)
+- [`m1-identity/`](m1-identity/README.md) — provisional M1 human-identity HTTP contract fixtures and OpenAPI compatibility notes (`m1-identity/0.3.0-proposed`; **PROPOSED**, not frozen)
 
 ## Source-of-Truth Rule
 

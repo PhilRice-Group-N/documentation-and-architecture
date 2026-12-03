@@ -49,5 +49,7 @@ Lightweight technical plans supplementing GitHub Issues for `api-server`.
 | [`020-wg1-final-human-approval-record.md`](020-wg1-final-human-approval-record.md) — verbatim owner final approval of WG-1 / M0 at `d0db14db7a141fc16cd7e25f8bfe87725d2dc9e8` (merged to `api-server` `main` at `a79432e`) | RECORD OF HUMAN DECISIONS |
 | [`021-wg1-local-postgres-fallback-clarification.md`](021-wg1-local-postgres-fallback-clarification.md) — verbatim owner clarification approving the audited non-CI local Compose loopback fallback (`127.0.0.1:55432/postgres`) under mandatory GV-A01 guards | RECORD OF HUMAN DECISIONS (ADDENDUM TO `020`) |
 | [`022-m1-identity-design-reconciliation.md`](022-m1-identity-design-reconciliation.md) — M1 identity reconciliation and decision packet (`BE-M1-01`, [`api-server#2`](https://github.com/PhilRice-Group-N/api-server/issues/2)) | PROPOSED — AWAITING INDEPENDENT REVIEW AND OWNER DECISIONS |
+| [`023-m1-identity-review-corrections.md`](023-m1-identity-review-corrections.md) | Proposed GV-D01–D11 dispositions |
+| [`024-m1-identity-implementation-interface.md`](024-m1-identity-implementation-interface.md) | Proposed #4–#6 shared interface and delivery sequence |
 
 Consolidated specifications derived from these plans: [`../architecture/`](../architecture/README.md) and [`../database/`](../database/README.md). Plans remain the historical record and are not rewritten.

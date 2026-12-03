@@ -12,7 +12,7 @@ The schema is built in small numbered steps. Each step only references tables fr
 
 1. Alembic in `api-server` is the only way GrainVision tables change, on every database (SQLite, Docker PostgreSQL, Supabase).
 2. Forbidden: DDL in the Supabase SQL Editor, schema edits in the Table Editor, Supabase CLI migrations, a hand-kept `schema.sql`. A generated, read-only schema dump labelled with its Alembic revision may be published.
-3. Alembic's `include_object` filter ignores Supabase-managed schemas (`022` R-01 proposes accepting schemas `None`, `public`, and `gv` while rejecting every name in `IGNORED_SCHEMAS`); no FK into Supabase schemas.
+3. PostgreSQL enables `include_schemas` and allowlists owned `gv` before reflection. SQLite compares schema-free metadata against main. Both exclude version/internal tables and compare only application objects in scope. See [022 §6.4](../plans/022-m1-identity-design-reconciliation.md#64-upgrade-and-downgrade) for no-diff and injected-drift checks.
 4. On the shared Supabase database, only the Backend Developer runs `alembic upgrade head`, from `main`, after CI passes. Feature-branch migrations run only on local Docker PostgreSQL. A merged migration is never edited; fixes are new revisions.
 5. After every shared upgrade: `alembic check` plus a schema-dump comparison; any difference is a defect.
 6. Each revision is tested `upgrade`/`downgrade` on empty and populated SQLite (foreign keys on) and PostgreSQL, and the trigger/index catalog is compared with an expected list.
@@ -23,8 +23,8 @@ The schema is built in small numbered steps. Each step only references tables fr
 
 | Step | Proposed Alembic revision | Tables (count) | Also creates | Needs approval of | Status |
 |---|---|---|---|---|---|
-| **M0** | `0000_baseline` | none (0) | Alembic version table only (`public.alembic_version`). Role `gv_runtime` and revoke/RLS defaults are **added in M1**, not M0, because creating roles on the hosted project is not yet authorized | Category A (`plans/008` §3) | **Authorized for WG-1 (local only)** |
-| **M1** | `0001_identity` | 2 (`users`, `audit_events`) — or 3 with `account_provisioning` if M1-D4 is approved | **Proposed ([`022` §6.4](../plans/022-m1-identity-design-reconciliation.md#64-upgrade-and-downgrade)):** PostgreSQL schema `gv`; `gv_runtime` `NOLOGIN` group role (serialized via advisory lock if absent); column-limited `UPDATE` grants; explicit `REVOKE ALL` on `gv` and `public.alembic_version` (incl. `PUBLIC`, `anon`, `authenticated`, `service_role`); `ENABLE ROW LEVEL SECURITY` with explicit permissive `gv_runtime` policies; immutability/append-only/transition triggers on both engines; `GRANT USAGE ON SCHEMA public` and `SELECT ON public.alembic_version` to `gv_runtime`; login `gv_api` provisioned outside Alembic (`022` §6.5) | M1-D1–D9 ([`022` §13](../plans/022-m1-identity-design-reconciliation.md#13-owner-decision-packet)) | Proposed |
+| **M0** | `0000_baseline` | none (0) | Alembic version table only | Category A (`plans/008` §3) | **Authorized for WG-1 (local only)** |
+| **M1** | `0001_identity` | 2 (`users`, `audit_events`) or 3 (+ `account_provisioning` if D4 selects P) | [022 §6.4](../plans/022-m1-identity-design-reconciliation.md#64-upgrade-and-downgrade): verify pre-provisioned `gv_runtime`, create `gv`, grant target-database ACL/RLS and health read, add triggers on both engines. Cluster operator provisions roles outside Alembic | M1-D1–D9 | Proposed |
 | **M2** | `0002_capture` | `devices`, `cultivars`, `samples`, `assets`, `capture_sessions`, `image_pairs` (6) | Append-only/transition triggers; revoke + RLS | PD-03, OD-08, OD-15 (PCH-15/16) | Proposed |
 | **M3** | `0003_analysis` | `calibration_profiles`, `model_artifacts`, `job_queue`, `job_attempts`, `analysis_runs`, `predicted_instances`, `kernel_measurements`, `run_seals` (8) | Scientific `CHECK`s, seal triggers, lease columns | OD-03, OD-04, OD-05, OD-14, OD-15 (PCH-13/14); `gv-kernel-v1.0` frozen (`GV-ARCH-02`) | Proposed |
 | **M4** | `0004_device_sync` | `device_credentials`, `sync_inbox`, `sync_conflicts` (3) | Triggers; revoke + RLS | OD-16, OD-17 | Proposed |
@@ -33,9 +33,9 @@ The schema is built in small numbered steps. Each step only references tables fr
 
 **Totals (proposed, [`022` §7.5](../plans/022-m1-identity-design-reconciliation.md#75-table-counts)):** Gate 1 = **19** (Package L) or **20** (Package P); Gate 3A = **10**; overall **29** or **30**.
 
-**Supersession note (`plans/010` §9 and [`022` X-01](../plans/022-m1-identity-design-reconciliation.md#4-contradiction-register-every-conflicting-passage-has-a-disposition)):** `010` placed a single `gv_app` role in M0. Moving role creation to M1 keeps M0 a truly empty baseline without cloud roles (owner instruction 2026-12-03), and `022` §6 supersedes `gv_app NOLOGIN` with the proposed `gv_runtime` (`NOLOGIN` group role in `0001_identity`) + `gv_api` (`LOGIN` member provisioned outside Alembic).
+**Supersession note.** The former `gv_app` role is replaced by pre-provisioned `gv_runtime` and separate `gv_api` login. [022 §6.4](../plans/022-m1-identity-design-reconciliation.md#64-upgrade-and-downgrade).
 
-**Downgrade and cluster-role rule — PROPOSED ([`022` §6.4](../plans/022-m1-identity-design-reconciliation.md#64-upgrade-and-downgrade), [`TP-4`](../plans/022-m1-identity-design-reconciliation.md#technical-parameters-for-owner-acknowledgement)):** `0001_identity` downgrade drops policies, tables, functions, and schema `gv`, and revokes `gv_runtime`'s database, `public`, and `alembic_version` privileges, leaving `alembic_version` only in the database with zero privileges remaining for `gv_runtime`. Downgrade **does not drop `gv_runtime`** because PostgreSQL roles are cluster-wide and other databases on the same cluster may depend on it. In automated tests, teardown drops `gv_api_test_<run>` and drops `gv_runtime` only if that run created it and `pg_shdepend` shows no remaining dependants (`TP-4`).
+**Downgrade and cluster-role rule (proposed).** Remove application M1 objects and revoke grants introduced in the target database. Retain cluster roles and inherited platform defaults. Per-run login/database cleanup is isolated. A cluster operator may remove the group only during quiescent maintenance after cluster-wide dependency checks. [022 §6.4](../plans/022-m1-identity-design-reconciliation.md#64-upgrade-and-downgrade).
 
 ```mermaid
 flowchart LR
@@ -63,6 +63,6 @@ flowchart LR
 
 1. Separate written owner authorization for the exact hosted deployment operation (not part of M1).
 2. Confirm hosted dashboard prerequisites: Data API off, public sign-up and anonymous sign-in off, and asymmetric JWT signing key active.
-3. Connect via the **session pooler** (port 5432) using `sslmode=verify-full` + Supabase root certificate; run approved Alembic revisions from `main` as the platform migration owner (`postgres`).
+3. Connect via the **session pooler** (port 5432) using `sslmode=verify-full` + Supabase root certificate; verify the operator has pre-provisioned `gv_runtime`, then run approved Alembic revisions from `main` as the platform migration owner (`postgres`).
 4. Provision the `gv_api.<project-ref>` `LOGIN` role (`IN ROLE gv_runtime`) via `scripts/provision_db_login.py --hosted --authorization-ref <ref>` (password stored directly in the secret store, never in argv, env echo, or logs).
 5. Run `alembic check` + schema-dump drift check and capture sanitized hosted verification evidence (`014` items 1–4: catalog owners, effective ACLs via `aclexplode`, default privileges, RLS/policies, role attributes, issuer/JWKS smoke test, and synthetic append-only audit smoke test) in [`../updates/`](../updates/README.md).

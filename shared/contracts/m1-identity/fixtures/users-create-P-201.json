@@ -1,12 +1,12 @@
 {
   "fixture_id": "users-create-P-201",
-  "contract_version": "m1-identity/0.2.0-proposed",
+  "contract_version": "m1-identity/0.3.0-proposed",
   "status": "PROPOSED \u2014 provisional, not frozen",
   "package": "P",
   "covers": [
     "admin account creation"
   ],
-  "description": "Creates provider identity and local user row for New Operator N in Package P, returning 201 UserCreated with operation_id and Location.",
+  "description": "The confirmed provider identity is linked and audited. No delivery or session readiness is implied.",
   "request": {
     "method": "POST",
     "path": "/v1/users",

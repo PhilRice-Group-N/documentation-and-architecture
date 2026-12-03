@@ -1,4 +1,4 @@
-# OpenAPI Compatibility Notes — M1 Identity (`m1-identity/0.2.0-proposed`)
+# OpenAPI Compatibility Notes — M1 Identity (`m1-identity/0.3.0-proposed`)
 
 > **M1 identity: PROPOSED** — see [`022`](../../../api-server/plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../../../api-server/plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
 > **Contract status:** **PROPOSED — provisional, not frozen.** Authoritative OpenAPI `/v1` generation belongs exclusively to [`PhilRice-Group-N/api-server`](https://github.com/PhilRice-Group-N/api-server) (`openapi/v1.json`) once owner decisions `M1-D1`–`M1-D9` and consumer review (`022` §11.9) are completed and WG-3 freezes the `/v1` spec.
@@ -34,7 +34,15 @@ FastAPI's default `HTTPValidationError` describes its own validation response sh
 - `ValidationErrorItem`: `{ type: string, loc: (string | integer)[], msg: string }` (`additionalProperties: false` — never `input`, `ctx`, or `url`)
 - On `422 validation_error`, `details` conforms to `{ errors: ValidationErrorItem[] }`. On `422 identity_verification_failed` (Package L) or `422 provisioning_rejected` (Package P), `details` carries `{ reason }` or `{ operation_id }`. OpenAPI documents `422` using `ErrorEnvelope` with a `details` union (`oneOf`) or typed examples per error code.
 
-The generic `422` handler belongs to [api-server issue #3](https://github.com/PhilRice-Group-N/api-server/issues/3). Its open [PR #27](https://github.com/PhilRice-Group-N/api-server/pull/27) projects the same three keys and omits raw values from the example fixture. FE and QA still need to review diagnostic boundaries: `loc` may include an unexpected field name, and some built-in `msg` values can quote fragments of malformed inputs. Use static or schema-derived custom messages and keep sensitive values out of property names.
+[Backend PR #27](https://github.com/PhilRice-Group-N/api-server/pull/27)
+at `b5950dc8e943bbc64387df61b5c6c1fb775d62c6` trims the final
+`extra_forbidden` segment. A top-level unknown property therefore uses
+`loc: ["body"]`. The backend patch adds a whole-response regression.
+Re-review and merge are pending. The M1 contract additionally proposes a
+fixed malformed-JSON item (body-only location) before dependency checks
+and fixed UUID/limit parsing messages after the role gate. These M1
+projections and precedence still need implementation evidence. Preserve
+schema-derived fields, never echo unexpected keys, raw values or fragments.
 
 ## 3. Package-dependent `POST /v1/users` schema (Package L vs Package P)
 
@@ -45,7 +53,15 @@ Owner decisions `M1-D4`, `M1-D5`, and `M1-D6` select **either** Package L **or**
 | Request body schema | `LinkUserRequest`: `{ auth_user_id, expected_email, display_name, role }` (`additionalProperties: false`) | `CreateUserRequest`: `{ idempotency_key, email, display_name, role }` (`additionalProperties: false`; key in body per `022` X-10 / TP-3, no `Idempotency-Key` header) |
 | `201 Created` body | `UserCreated` (`{ user: User, operation_id: null }`) + `Location` header | `UserCreated` (`{ user: User, operation_id: uuid }`) + `Location` header |
 | `200 OK` replay body | `UserCreated` (`{ user: User, operation_id: null }`) | `UserCreated` (`{ user: User, operation_id: uuid }`) |
-| `202 Accepted` | **Not documented / never returned** | `ProvisioningPending`: `{ operation_id: uuid, state: "requested" \| "auth_created", retry_after_seconds: integer }` + `Retry-After` header |
+| `202 Accepted` | **Not documented / never returned** | `ProvisioningPending`: `{ operation_id: uuid, state: "requested" \| "auth_created", pending_reason: "provider_outcome" \| "email_verification", retry_after_seconds: integer }` + `Retry-After` header |
+
+Package L verifies the provider on repeat and can return 200 or conflict/outage.
+Package P uses the persisted operation outcome and returns the current linked
+user on completed replay. On 201 the operator may display “Account linked”;
+the response does not promise email delivery or session readiness. For
+`email_verification` pending, instruct the recipient to complete the approved
+provider email flow. Abandoned and needs-attention outcomes return separate
+409 codes with operation IDs and require admin intervention.
 
 Both packages use the same `UserCreated` shape (`022` X-11). In OpenAPI, give `200` and `201` their own response entries referencing `#/components/schemas/UserCreated`. In Package P, the `202` entry references `#/components/schemas/ProvisioningPending`.
 

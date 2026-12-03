@@ -185,7 +185,9 @@ erDiagram
         timestamptz updated_at
         timestamptz completed_at
         int version
+        timestamptz lease_expires_at
+        boolean create_dispatched
     }
 ```
 
-**Text equivalent.** `users` references itself twice (creator, deactivator). `audit_events` has no foreign keys: it names its actor and entity by type and ID. `account_provisioning` exists only in Package P (if M1-D4 is approved); it references the requesting admin and, once complete, the created user.
+**Text equivalent.** `users` references itself twice (creator, deactivator). `audit_events` has no foreign keys: it names its actor and entity by type and ID. `account_provisioning` exists only in Package P (if M1-D4 is approved); it references the requesting admin and, the linked user or the conflicting existing user.

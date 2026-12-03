@@ -1,0 +1,10 @@
+{
+  "name": "grainvision-m1-contract-validation",
+  "private": true,
+  "dependencies": {
+    "@mermaid-js/mermaid-cli": "12.2.0",
+    "github-slugger": "2.0.0",
+    "markdown-it": "15.0.3",
+    "markdownlint-cli2": "0.24.2"
+  }
+}

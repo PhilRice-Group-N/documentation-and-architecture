@@ -1,16 +1,16 @@
-# Provisional Contract — M1 Human Identity (`m1-identity/0.2.0-proposed`)
+# Provisional Contract — M1 Human Identity (`m1-identity/0.3.0-proposed`)
 
 > **M1 identity: PROPOSED** — see [`022`](../../../api-server/plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../../../api-server/plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
 > **Contract status:** **PROPOSED — provisional, not frozen.** Not reviewed by FE or QA, not owner-approved (`M1-D1`–`M1-D9` pending), and not frozen until the WG-3 OpenAPI `/v1` freeze.
 
 | Field | Value |
 |---|---|
-| Contract version | `m1-identity/0.2.0-proposed` |
+| Contract version | `m1-identity/0.3.0-proposed` |
 | Status | `PROPOSED — provisional, not frozen` |
 | Tracking issue | [`PhilRice-Group-N/api-server#2`](https://github.com/PhilRice-Group-N/api-server/issues/2) (`BE-M1-01`; `GV-ARCH-03`, `GV-API-01`; `DO-3.1` / `BE-OBJ-01`) |
 | Authoritative design | [`../../../api-server/plans/022-m1-identity-design-reconciliation.md`](../../../api-server/plans/022-m1-identity-design-reconciliation.md) §11 (reconciling [`016`](../../../api-server/plans/016-corrected-m1-implementation-readiness.md) §9) |
 | OpenAPI notes | [`openapi-compatibility-notes.md`](openapi-compatibility-notes.md) |
-| Integrity manifest | [`manifest.json`](manifest.json) (SHA-256 over all files in this directory except `manifest.json`) |
+| Integrity manifest | [`manifest.json`](manifest.json) (SHA-256 over the contract README, compatibility notes and fixture JSON) |
 
 ## 1. How to use these fixtures
 
@@ -59,6 +59,23 @@ Maps every required scenario from [`api-server#2`](https://github.com/PhilRice-G
 | Server-owned audit correlation | `common` | [`audit-correlation`](fixtures/audit-correlation.json) | Client `X-Request-ID` ignored for storage/echo; server `req_<32 hex>` matches response `X-Request-ID` and `expected_audit_event.request_id` |
 
 For CORS, treat the fixture response headers as required values. Compare methods as a set and header names case-insensitively, and allow additional CORS-safelisted request headers. QA should verify that server request IDs are present on middleware-generated preflights as well as application responses.
+
+### Targeted review scenarios
+
+- Package L repeats verify provider eligibility again. See fixtures
+  `users-create-L-409-repeat-{role-changed,name-changed,inactive}` and
+  `users-create-L-503-repeat-outage`. A matching active row returns the
+  current representation; the request is a conditional link.
+- Package P fixtures distinguish provider outcome from email verification,
+  completed replay after edits, definitive failure, abandonment, already
+  linked and needs-attention outcomes. A 201 means linked and audited.
+- JWKS fixtures exercise failed refresh and cooldown with unknown keys,
+  successful-set cooldown, known stale acceptance and expired grace.
+- For `users-post-422-malformed-json` and `users-patch-422-malformed-json`,
+  send the request body string as raw bytes, without JSON string encoding.
+  The fixed syntactic failure precedes auth. Valid JSON and GET parameters
+  follow the role gate. Pagination examples are standalone snapshots.
+- Run [tracked validation](../../../tools/m1-identity/README.md) from a clean checkout.
 
 ## 4. FE and QA review checklist (from `022` §11.9)
 

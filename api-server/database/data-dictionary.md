@@ -50,7 +50,7 @@ Each table lists: purpose, owner, objectives/tasks, columns, keys, constraints, 
 
 #### `account_provisioning` — PROPOSED, exists only if M1-D4 is approved (Package P)
 
-- **Purpose:** Durable workflow record of each admin request to create a provider identity and link it (`POST /v1/users` under Package P), so a crash or lost response between Supabase Auth and the database can always be resolved without unsafe automatic deletion ([`016` §2.3](../plans/016-corrected-m1-implementation-readiness.md#23-account_provisioning-new-table-proposed-needs-m1-d4), amended by [`022` §7.3](../plans/022-m1-identity-design-reconciliation.md#73-account_provisioning--only-if-m1-d4--approve-package-p) and [`§8.3`](../plans/022-m1-identity-design-reconciliation.md#83-package-p--durable-server-side-provisioning-016-45-amended)). Not created if M1-D4 is declined (Package L).
+- **Purpose:** Durable workflow record of each admin request to create a provider identity and link it (`POST /v1/users` under Package P), for fenced recovery and manual attention after ambiguous provider outcomes ([`016` §2.3](../plans/016-corrected-m1-implementation-readiness.md#23-account_provisioning-new-table-proposed-needs-m1-d4), amended by [`022` §7.3](../plans/022-m1-identity-design-reconciliation.md#73-account_provisioning--only-if-m1-d4--approve-package-p) and [`§8.3`](../plans/022-m1-identity-design-reconciliation.md#83-package-p--fenced-provisioning-and-first-sign-in)). Not created if M1-D4 is declined (Package L).
 - **Owner:** `api-server`. **Objectives:** DO-3.1, BE-OBJ-01. **Tasks:** `GV-ARCH-03`, `GV-API-01`.
 
 | Column | Type | Null | Default | Constraints / notes |
@@ -59,21 +59,26 @@ Each table lists: purpose, owner, objectives/tasks, columns, keys, constraints, 
 | `requested_by_user_id` | Uuid | No | — | FK `users(id)` `ON DELETE RESTRICT` |
 | `idempotency_key` | Uuid | No | — | **Amended (`022` §7.3, X-10):** `Uuid` taken from the request **body** (matching `/v1` convention). UK `(requested_by_user_id, idempotency_key)` |
 | `request_sha256` | Text | No | — | SHA-256 of canonical JSON `{"display_name","email","role"}` (keys sorted, email trimmed and lower-cased, display name trimmed), excluding `idempotency_key`. Same key + different body → `409 idempotency_key_reuse` |
-| `email_normalized` | Text | No | — | Trimmed, lower-cased. Personal data; retention under OD-10 (proposed default for owner review: keep while open and for 30 days after a terminal state, then null via an owner-run maintenance revision; later decision, not M1) |
+| `email_normalized` | Text | No | — | Trimmed and lower-cased. Immutable and retained in M1. Later OD-10 changes need a separately approved schema and maintenance decision |
 | `display_name` | Text | No | — | Validated (`length BETWEEN 1 AND 120`, trimmed) |
 | `requested_role` | Text | No | — | `CHECK (requested_role IN ('admin','researcher','operator','evaluator'))` |
 | `state` | Text | No | — | `CHECK (state IN ('requested','auth_created','completed','failed','needs_attention','abandoned'))` |
 | `auth_user_id` | Uuid | Yes | — | Set once when the Auth identity is known and verified as created by this operation |
-| `user_id` | Uuid | Yes | — | FK `users(id)` `ON DELETE RESTRICT`. Set once at completion. `CHECK (state <> 'completed' OR (auth_user_id IS NOT NULL AND user_id IS NOT NULL))` |
+| `user_id` | Uuid | Yes | — | Restricted FK. Set once on completion or a terminal already-linked conflict. Completed requires both user and provider IDs |
 | `attempt_count` | Integer | No | `0` | `CHECK (attempt_count >= 0)` |
-| `last_error_class` | Text | Yes | — | Enumerated class only (e.g. `provider_timeout`, `provider_rejected`, `identity_conflict`, `db_error`, `compensation_failed`, `lookup_cap_exceeded`) |
+| `last_error_class` | Text | Yes | — | Enumerated class only (e.g. `provider_timeout`, `provider_rejected`, `already_linked`, `foreign_identity`, `db_error`, `lookup_cap_exceeded`) |
 | `created_at` | UtcDateTime | No | app | Immutable |
 | `updated_at` | UtcDateTime | No | app | `CHECK (updated_at >= created_at)` |
 | `completed_at` | UtcDateTime | Yes | — | Set on a terminal state |
-| `version` | Integer | No | `1` | `CHECK (version >= 1)`. Optimistic concurrency |
+| `version` | Integer | No | `1` | Positive fencing generation, incremented on every write |
+| `lease_expires_at` | UtcDateTime | Yes | — | Live only in requested/auth_created; terminal and attention rows have no lease |
+| `create_dispatched` | Boolean | No | false | One-way dispatch permission. A committed true value is never reset |
 
+- **Dialect mapping:** PostgreSQL metadata owns the explicit `gv` schema.
+  SQLite comparison normalizes the M1 tables and foreign keys to main.
+  Version/internal tables are excluded. [Migration and drift strategy](migration-strategy.md).
 - **Indexes & constraints:** UK `(requested_by_user_id, idempotency_key)`; partial UK `uq_prov_open_email (email_normalized) WHERE state IN ('requested','auth_created','needs_attention')` (supported by PostgreSQL and SQLite ≥ 3.8).
-- **Mutation & RLS:** transition trigger enforcing the state machine arrows of [`016` §5.2](../plans/016-corrected-m1-implementation-readiness.md#52-state-machine); set-once `auth_user_id`, `user_id` and identity columns; column-limited PostgreSQL `UPDATE` grant (`state, auth_user_id, user_id, attempt_count, last_error_class, updated_at, completed_at, version`) with `gv_runtime` policies (`prov_rt_select`, `prov_rt_insert`, `prov_rt_update`; [`022` §6.2](../plans/022-m1-identity-design-reconciliation.md#62-permission-matrix-postgresql)); no `DELETE`.
+- **Mutation & RLS:** Proposed [state transitions](../plans/022-m1-identity-design-reconciliation.md#83-package-p--fenced-provisioning-and-first-sign-in), set-once IDs, monotonic dispatch flag, write fencing and column grants in 022 §6.2. No deletes. M1 retains the name, email, digest and replay outcome. Later purge requires OD-10 and an approved schema/maintenance change.
 - **Classification:** mutable workflow state, **not** scientific evidence. Its audit trail lives in `audit_events`.
 
 #### `devices` — Gate 1 (P0) — mutable (identity fields write-once)

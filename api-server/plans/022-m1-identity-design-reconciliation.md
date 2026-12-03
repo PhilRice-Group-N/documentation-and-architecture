@@ -1,6 +1,6 @@
 # 022 — M1 Identity Design Reconciliation and Decision Packet (BE-M1-01)
 
-> **Status: PROPOSED — design version `m1-identity/0.2.0-proposed`.** Author: Claude (Planner). Self-checked by the planner only. **Not independently reviewed, not owner-approved, not implementation-authorized.** It does not close any finding, decide any `M1-D*` item, freeze any route or authorize issues [#4](https://github.com/PhilRice-Group-N/api-server/issues/4), [#5](https://github.com/PhilRice-Group-N/api-server/issues/5), [#6](https://github.com/PhilRice-Group-N/api-server/issues/6) or [#7](https://github.com/PhilRice-Group-N/api-server/issues/7). M1 is **NOT authorized**. Hosted Supabase is **NOT authorized**. Gate 0 and Gate 1 are **NOT passed**.
+> **Status: PROPOSED — design version `m1-identity/0.3.0-proposed`.** Original plan: Claude. Targeted proposal corrections: Codex. Planner draft reconciled after review [6172957755](https://github.com/PhilRice-Group-N/documentation-and-architecture/pull/7#pullrequestreview-6172957755). Corrections are implementer self-checked. [Disposition register](023-m1-identity-review-corrections.md). **Not independently reviewed, not owner-approved, not implementation-authorized.** It does not close any finding, decide any `M1-D*` item, freeze any route or authorize issues [#4](https://github.com/PhilRice-Group-N/api-server/issues/4), [#5](https://github.com/PhilRice-Group-N/api-server/issues/5), [#6](https://github.com/PhilRice-Group-N/api-server/issues/6) or [#7](https://github.com/PhilRice-Group-N/api-server/issues/7). M1 is **NOT authorized**. Hosted Supabase is **NOT authorized**. Gate 0 and Gate 1 are **NOT passed**.
 
 | Field | Value |
 |---|---|
@@ -11,14 +11,14 @@
 | Backend reference (reviewed) | `api-server` `main` `a79432e7a680da297793b37fd967c46793bbfd98` (WG-1/M0; no identity code) |
 | Audit inputs | Codex [`014`](014-supabase-and-m1-readiness-audit.md) GV-C01–C06; register [`015`](015-foundational-audit-reconciliation.md); WG-1 closures [`019`](019-wg1-independently-verified-closures.md); owner records [`011`](011-platform-and-wg1-approval-record.md), [`020`](020-wg1-final-human-approval-record.md), [`021`](021-wg1-local-postgres-fallback-clarification.md) |
 | External facts | Supabase docs re-read 2026-12-03 (JWTs, JWT fields, signing keys, `admin.createUser`, `admin.listUsers`, sign-out, connecting, SSL enforcement). Items the docs do not state are marked *unverified* |
-| Provisional contract | [`../../shared/contracts/m1-identity/`](../../shared/contracts/m1-identity/README.md) (fixtures `0.2.0-proposed`) |
+| Provisional contract | [`../../shared/contracts/m1-identity/`](../../shared/contracts/m1-identity/README.md) (fixtures `0.3.0-proposed`) |
 
 ## 0. How to read this document
 
 `016` is the recovered M1 design and is kept **verbatim** as history. This document (`022`) is the reconciliation layer on top of it:
 
 - Where `022` is silent, `016` is the current proposal.
-- Where `022` amends `016`, the amendment is listed in §3 (implementation reality) or §4 (contradiction register) with its reason. `022` is then the current proposal.
+- Where `022` amends `016`, see §3 (implementation reality), §4 (contradiction register) and the linked review dispositions. `022` is then the current proposal.
 - The consolidated specifications (`../architecture/`, `../database/`) are updated to match `022` and say so in a status banner.
 - Nothing here is approved. The owner decides through §13.
 
@@ -54,10 +54,10 @@ Each row is something `016` assumed that the merged WG-1 code does not do, or a 
 
 | ID | Finding in code | Consequence for M1 | Amendment | Owner issue |
 |---|---|---|---|---|
-| **R-01** | `app/db/migrations.py` `include_object` returns `False` for any schema other than `public` | With `016`'s dedicated schema `gv`, Alembic autogenerate and drift checks would silently ignore every GrainVision table | `include_object` accepts schema `None`, `public` and `gv`, and still rejects every name in `IGNORED_SCHEMAS`. `env.py` sets `target_metadata` and, on SQLite, `schema_translate_map={"gv": None}`. `alembic_version` stays in `public` | #4 |
+| **R-01** | `app/db/migrations.py` `include_object` returns `False` for any schema other than `public` | With `016`'s dedicated schema `gv`, Alembic autogenerate and drift checks would silently ignore every GrainVision table | Use engine-specific metadata and discovery filters in §6.4. PostgreSQL enables `include_schemas`; SQLite compares normalized default-schema metadata. Exclude Alembic version metadata | #4 |
 | **R-02** | `app/main.py` copies a client `X-Request-ID` into `request.state.request_id` and echoes it | Clients could choose the correlation ID stored in `audit_events` (014 GV-C04 "trusted client/request identifiers") | Server always generates `request_id = "req_" + uuid4().hex` (36 chars). A client value matching `^[A-Za-z0-9._-]{1,64}$` is logged as `client_request_id` only, never stored in the database and never echoed. Response header `X-Request-ID` = envelope `request_id` = `audit_events.request_id` | #5 |
 | **R-03** | `CORSMiddleware` has no `expose_headers`, `max_age` default, methods include `PUT`/`DELETE` | Browser code cannot read `X-Request-ID`/`Retry-After`/`Location` | Add `expose_headers=["X-Request-ID","Retry-After","Location"]`, `max_age=600`. Browser-relevant methods for M1: `GET, POST, PATCH`. `allow_credentials=False` stays (bearer, no cookies). Wildcard stays forbidden in `prod` | #5 |
-| **R-04** | `RequestValidationError` handler returns `exc.errors()` verbatim (includes `input`, `ctx`, `url`) | An invalid `POST /v1/users` would echo the submitted email/UID in `422` | Items are exactly `{type, loc, msg}`; `input`, `ctx`, `url` removed; custom validator messages never interpolate input. **Aligned with the issue #3 plan** (BE-M1-02), which owns `app/errors.py` validation handling | #3 |
+| **R-04** | `RequestValidationError` handler returns `exc.errors()` verbatim (includes `input`, `ctx`, `url`) | An invalid `POST /v1/users` would echo the submitted email/UID in `422` | Items are exactly `{type, loc, msg}`; `input`, `ctx`, `url` removed; extra-property locations drop their final segment; M1 messages and locations follow §11.3. **Provisional alignment with the issue #3 correction** (BE-M1-02), which owns `app/errors.py` validation handling | #3 |
 | **R-05** | Ruff `TID251` and `tests/test_layering.py` ban `jwt` and `supabase` everywhere | `016` §4 assumed "the pinned SDK" for Auth admin | `supabase` stays banned. The Auth admin adapter calls the Supabase Auth admin REST interface with `httpx` from `app/integrations/`. `jwt` (PyJWT) is allowed **only** under `app/security/` (Ruff per-file-ignore plus layering-test allowlist). REST paths are *unverified* against the pinned Auth version and are confirmed at implementation | #5 (ban change), #6 (adapter) |
 | **R-06** | Runtime `requirements.in` lacks `httpx`, `pyjwt[crypto]` | Lockfile conflicts if two branches edit it | Issue #5 is the **sole** owner of `requirements.in`/`requirements.lock` changes for M1 and adds both packages; #6 rebases on it | #5 |
 | **R-07** | Layering test has no rules for `app/security/` and `app/integrations/` | Verifier or adapter could reach the database directly | New rules: `security` → may import `schemas`, `services`, `errors`, `integrations`, `jwt`; never `sqlalchemy`, `app.db`, `app.repositories`, `app.models`. `integrations` → may import `httpx`; never `fastapi`, `starlette`, `app.routers`, `app.services`, `app.db`, `app.repositories`, `app.models` | #5 |
@@ -99,12 +99,12 @@ Each row is something `016` assumed that the merged WG-1 code does not do, or a 
 | **GV-C01** BLOCKER | Runtime denied by no-policy RLS; `gv_app NOLOGIN` + password cannot log in | §3 split `gv_runtime`/`gv_api`, per-operation policies, column grants, catalog tests | R-01 Alembic filter; R-09 `public` USAGE; per-object revoke against platform default privileges; local cluster-role cleanup undefined; concurrent role creation race | §6 matrix (final), §6.4 upgrade/downgrade, §6.5 local provisioning and test cleanup | `016` §3.6 cases + §6.6 additions, run as the real login on disposable PG17 | M1-D3, TP-4 | Correction drafted |
 | **GV-C02** BLOCKER | No durable recovery across Auth and DB | §5 durable `account_provisioning` state machine | Relies on unverified `app_metadata` support and email scan without filter; heavy for current scale | §8: two coherent packages. **L** (link-only, single-system, no new table) and **P** (`016` §5 amended). Owner chooses | Package-specific fault matrix (§8.4) | **M1-D4, M1-D5, M1-D6 (joint)** | Correction drafted; awaiting decision |
 | **GV-C03** MAJOR | Lifecycle, drift, bootstrap, last-admin undefined | §6 | X-04 deadlock; X-05 false attribution; drift of a locally active admin | §9 | §14 lifecycle and recovery tests | M1-D8 | Correction drafted |
-| **GV-C04** MAJOR | No M1 mutation contract, replay, failure-audit semantics | §§2.2, 9 | R-02 client request IDs; R-03 CORS; R-04 `422` echo; X-08 cookie example; X-10/X-11 shape | §11 contract + fixture set `0.2.0-proposed` | FE and QA fixture review (§11.9); contract tests at #7 | M1-D6 | Correction drafted; **FE/QA agreement not obtained** |
+| **GV-C04** MAJOR | No M1 mutation contract, replay, failure-audit semantics | §§2.2, 9 | R-02 client request IDs; R-03 CORS; R-04 `422` echo; X-08 cookie example; X-10/X-11 shape | §11 contract + fixture set `0.3.0-proposed` | FE and QA fixture review (§11.9); contract tests at #7 | M1-D6 | Correction drafted; **FE/QA agreement not obtained** |
 | **GV-C05** MAJOR | Claims, `kid`, cache, revocation underspecified | §7 | X-06 cache contradiction; required-claim list vs. Supabase "always present" list | §10 | `016` §7 test matrix + stale-grace cases | TP-1, TP-2 | Correction drafted |
 | **GV-C06** MINOR (part 1) | Mixed M0/M1 roles, `sslmode=require`, no exact dispatch baseline | §3.4, §11 | Dispatch baseline not pinned to current revisions | §12: exact-revision dispatch candidate; hosted path separated | Owner dispatch record naming exact SHAs | M1-D9 | Correction drafted |
 | GV-C06 part 2 | Hosted evidence | — | — | Unchanged: later, separate written authorization (`014` items 1–4) | Sanitized hosted evidence | Hosted authorization | Open (not M1) |
 
-**Diagnostics (issue #3 / GV-A04).** Issue [#3](https://github.com/PhilRice-Group-N/api-server/issues/3) (BE-M1-02) has an open implementation PR ([api-server PR #27](https://github.com/PhilRice-Group-N/api-server/pull/27), head `b732e42cb159abd1dbd853002fc46d68a9692c25` at review). The proposed R-04 shape matches that patch. The engine-URL caveat remains open on the referenced backend main revision. See the [OpenAPI notes](../../shared/contracts/m1-identity/openapi-compatibility-notes.md#2-shared-errorenvelope-and-safe-validationerroritem) for the outstanding diagnostic review.
+**Diagnostics (issue #3 / GV-A04).** [PR #27](https://github.com/PhilRice-Group-N/api-server/pull/27) at `b5950dc8e943bbc64387df61b5c6c1fb775d62c6` drops the final untrusted segment of `extra_forbidden` and adds whole-response regressions. The top-level fixture uses `["body"]`. Re-review and merge remain prerequisites. This is a source comparison, and the backend baseline lacks the patch. See [the contract notes](../../shared/contracts/m1-identity/openapi-compatibility-notes.md#2-shared-errorenvelope-and-safe-validationerroritem).
 
 ## 6. Database principals, privileges and RLS (GV-C01, final proposal)
 
@@ -113,7 +113,7 @@ Each row is something `016` assumed that the merged WG-1 code does not do, or a 
 | Principal | Kind | Created by | Used by | Attributes |
 |---|---|---|---|---|
 | Migration owner | Existing login | Platform (`postgres` on Supabase; Compose superuser `gv_dev` locally; the disposable-DB owner in tests) | Alembic only | Owns schema `gv`, every `gv` object and `public.alembic_version` |
-| `gv_runtime` | `NOLOGIN` group role | `0001_identity`, if absent (§6.4) | Grant holder; named in every policy | `NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS` |
+| `gv_runtime` | `NOLOGIN` group role | Cluster operator, before migration (§6.4) | Grant holder; named in every policy | `NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS` |
 | `gv_api` (hosted/dev) / `gv_api_test_<run>` (tests) | `LOGIN`, member of `gv_runtime` | Provisioning step, **not** Alembic (§6.5) | FastAPI and identity CLIs | `INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, `CONNECTION LIMIT 20`. Owns nothing. No direct grants |
 | `anon`, `authenticated`, `service_role`, `PUBLIC` | Platform | Supabase / PostgreSQL | Browser, Data API, secret key | No privilege on schema `gv` or any `gv` object. No policy names them |
 
@@ -137,7 +137,7 @@ Each row is something `016` assumed that the merged WG-1 code does not do, or a 
 | `gv.audit_events` | `SELECT`, `INSERT` | ✔ | ✔ policies `audit_rt_select`, `audit_rt_insert` | `REVOKE ALL` |
 | `gv.audit_events` | `UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER` | ✔ (blocked by triggers) | — (no grant, no policy) | — |
 | `gv.account_provisioning` *(Package P only)* | `SELECT`, `INSERT` | ✔ | ✔ policies `prov_rt_select`, `prov_rt_insert` | `REVOKE ALL` |
-| `gv.account_provisioning` *(P)* | `UPDATE` | ✔ | ✔ **columns** `state, auth_user_id, user_id, attempt_count, last_error_class, updated_at, completed_at, version`; policy `prov_rt_update` | `REVOKE ALL` |
+| `gv.account_provisioning` *(P)* | `UPDATE` | ✔ | ✔ **columns** `state, auth_user_id, user_id, attempt_count, last_error_class, updated_at, completed_at, version, lease_expires_at, create_dispatched`; policy `prov_rt_update` | `REVOKE ALL` |
 | `gv.account_provisioning` *(P)* | `DELETE, TRUNCATE` | ✔ (trigger) | — | — |
 | Sequences | any | — | None exist (application UUIDs, PD-05). A future sequence needs `USAGE, SELECT` in the revision that creates it | — |
 | Trigger functions `gv.*` | `EXECUTE` | ✔ | Not needed (triggers run regardless). `REVOKE EXECUTE … FROM PUBLIC` | — |
@@ -154,26 +154,64 @@ No roles. Same triggers as PostgreSQL (`BEFORE UPDATE`/`BEFORE DELETE` raising `
 
 ### 6.4 Upgrade and downgrade
 
-**Upgrade `0001_identity` (PostgreSQL):**
+**Recommended cluster lifecycle (D3, TP-4).** Pre-provision `gv_runtime` once
+through a cluster operator before granting migration access. The group owns
+nothing, has no direct grants in the target database before M1, has the exact attributes in §6.1 and no parent memberships, and has
+only reviewed login members with inheritance enabled and no admin option.
+Each migration verifies the role and fails closed on absence or mismatch.
+Migrations grant and revoke only target-database privileges. The operator
+controls login creation and rotation separately from grant ownership. A
+database-local advisory lock cannot serialize a cluster-wide role change
+across databases. A possible alternative is one operator-controlled
+maintenance connection and shared lock for all role changes, including
+dependency checks and removal. Defer that mechanism for the MVP.
+[PostgreSQL lock scope](https://www.postgresql.org/docs/17/view-pg-locks.html).
 
-1. `SELECT pg_advisory_xact_lock(hashtext('grainvision:gv_runtime'))` (serializes concurrent test sessions on one cluster).
-2. Create `gv_runtime` if absent. If present, verify attributes match §6.1, else fail.
-3. `CREATE SCHEMA gv`; tables, checks, indexes; trigger functions and triggers; `REVOKE EXECUTE` on functions.
-4. Grants of §6.2, `revoke_platform_roles` on each object; revokes on `anon`/`authenticated`/`service_role` only when those roles exist.
-5. `ENABLE ROW LEVEL SECURITY`; create policies.
-6. `GRANT CONNECT ON DATABASE <current_database()>`, `GRANT USAGE ON SCHEMA public`, `GRANT SELECT ON public.alembic_version`, `REVOKE ALL ON public.alembic_version FROM PUBLIC (+ platform roles if present)`.
+**Setup and teardown.** The disposable cluster harness creates the group once
+before parallel database setup. Each run owns its target database and unique
+login. A run removes only its own login and disposable database. Downgrade
+drops M1 objects and revokes grants introduced by that revision in that
+database. It retains both cluster roles and inherited platform defaults.
+Production downgrade of populated identity data requires separate written
+maintenance authorization. The shared group stays until isolated cluster
+disposal or an operator-controlled maintenance window. For explicit removal,
+quiesce role writers and new migrations, check cluster-wide dependencies
+(`pg_shdepend`, memberships, and effective ACLs), and honor PostgreSQL's
+dependency refusal. Never cascade through other databases. Test simultaneous
+migration setup in two databases, overlapping cleanup in one and live runtime
+access in the other, missing/mismatched role refusal, and re-upgrade after a
+downgrade. Track effective privileges separately from explicitly added grants.
 
-**Downgrade:** drop policies, tables, functions and schema `gv`; revoke `gv_runtime`'s database, `public` and `alembic_version` privileges. It **does not drop `gv_runtime`** (cluster-wide; other databases on the same cluster may use it). Test asserts the database holds `alembic_version` only and that `gv_runtime` has no privileges left in it.
+**Reflection and drift (R-01).** PostgreSQL uses explicit `gv` on all M1
+metadata tables, with application ownership via the migration role. Set
+`include_schemas=True` for PostgreSQL. Filter schema names early via
+`include_name` to default (`None` representing `public`) and `gv`; reflect
+only `gv` domain tables in M1. Pin the comparison connection default to
+`public` and set `version_table_schema="public"` on PostgreSQL. Exclude version metadata
+in both comparison directions and use `include_object` as a second guard.
+Include unexpected tables inside owned `gv` so drift is detectable; exclude
+all unrelated schemas and public tables. Normalize default-schema names once
+so equivalent tables are compared once. On SQLite use `include_schemas=False`,
+schema-free metadata for comparison (including foreign keys), and reflect main
+only. Keep runtime schema translation for SQL execution only. Exclude
+`alembic_version` and SQLite internal tables. Candidate autogeneration is
+reviewed, never applied automatically. [Alembic filtering](https://alembic.sqlalchemy.org/en/latest/autogenerate.html).
+
+**Acceptance on both engines.** Upgrade → no diff → downgrade → compare to M0
+→ re-upgrade → no diff for each approved package. Add or alter an owned
+column/table and assert drift, then add an unrelated object and assert no
+candidate change. Inspect CHECKs, triggers, policies, effective ACLs and indexes
+separately where the comparer cannot detect differences.
 
 ### 6.5 Login provisioning and local role lifecycle
 
 - `scripts/provision_db_login.py --role <name> --database-url-env GV_DATABASE_MIGRATION_URL` creates or rotates a `LOGIN … IN ROLE gv_runtime` role. Password from an interactive prompt or a file descriptor, never argv, env echo or logs. Refuses non-loopback hosts unless `--hosted --authorization-ref <ref>` is given (hosted use still needs separate written authorization).
-- **Tests:** the PostgreSQL fixture creates `gv_api_test_<run-token>` with a random password, drops it at teardown, and drops `gv_runtime` **only if this run created it** and `pg_shdepend` shows no remaining dependants (TP-4). This keeps GV-A01's rule: teardown affects only what the run created.
+- **Tests:** the PostgreSQL fixture creates `gv_api_test_<run-token>` with a random password, drops it at teardown, and leaves the pre-provisioned group to the cluster harness (§6.4, TP-4).
 - **Configuration:** `GV_DATABASE_URL` = runtime login (hosted: `gv_api.<project-ref>` on the session pooler, port 5432). `GV_DATABASE_MIGRATION_URL` is used by Alembic only (R-08). Hosted TLS: `sslmode=verify-full` + `sslrootcert` (GV-C06).
 
 ### 6.6 Verification additions to `016` §3.6
 
-Positive as the runtime login: health check reads the Alembic head. Negative: `CREATE` in `public` and `gv`; `SET ROLE` to the owner; `ALTER TABLE … DISABLE TRIGGER`; any write to `alembic_version`; `UPDATE users SET creation_source = …`. Catalog: `gv_runtime` and the login own nothing, `rolbypassrls = false`, `has_schema_privilege('gv_api_test_…','public','CREATE') = false`, no `pg_default_acl` grant in schema `gv` to platform roles, exact policy list. Concurrency: two migrations against two disposable databases on one cluster both succeed (advisory lock).
+Positive as the runtime login: health check reads the Alembic head. Negative: `CREATE` in `public` and `gv`; `SET ROLE` to the owner; `ALTER TABLE … DISABLE TRIGGER`; any write to `alembic_version`; `UPDATE users SET creation_source = …`. Catalog: `gv_runtime` and the login own nothing, `rolbypassrls = false`, `has_schema_privilege('gv_api_test_…','public','CREATE') = false`, no `pg_default_acl` grant in schema `gv` to platform roles, exact policy list. Concurrency: two migrations against two disposable databases on one cluster both succeed with the same pre-provisioned group, including overlapped cleanup.
 
 ## 7. Proposed M1 schema
 
@@ -225,9 +263,9 @@ Rules common to every M1 table:
 | `detail_json` | JSON (JSONB on PostgreSQL) | Yes | — | Per-action key allowlist, ≤ 4 KiB serialized (application check) |
 
 - **Indexes:** `ix_audit_occurred_at (occurred_at)`; `ix_audit_entity (entity_type, entity_id)`; `ix_audit_actor (actor_type, actor_id)`.
-- **M1 action allowlist:** `user.created`, `user.updated`, `user.role_changed`, `user.deactivated`, `user.reactivated`, `user.link_failed` (L), `user.provisioning_requested`, `user.provisioning_failed`, `user.provisioning_needs_attention`, `user.provisioning_abandoned`, `user.auth_identity_deleted` (P), `system.bootstrap_admin`, `system.admin_recovered`, `system.admin_deactivated_by_recovery`, `auth.account_not_provisioned`, `auth.account_inactive`, `authz.forbidden`.
+- **M1 action allowlist:** `user.created`, `user.updated`, `user.role_changed`, `user.deactivated`, `user.reactivated`, `user.link_failed` (L), `user.provisioning_requested`, `user.provisioning_failed`, `user.provisioning_needs_attention`, `user.provisioning_abandoned` (P), `system.bootstrap_admin`, `system.admin_recovered`, `system.admin_deactivated_by_recovery`, `auth.account_not_provisioned`, `auth.account_inactive`, `authz.forbidden`.
 - **Detail allowlist:** UUIDs, role names, state names, error *classes*, `version` numbers, `authorization_ref` (CLI), and for denials `auth_subject`, `method`, `route_template`. Never tokens, passwords, keys, emails, provider error text, request bodies or validation inputs.
-- **Transactions:** success mutation + audit in one transaction (audit failure rolls back → `500`). Denials and provider/link failures: separate short transaction after the request transaction, best-effort (failure → `error` log + counter; response unchanged).
+- **Transactions:** success mutation + audit in one transaction (audit failure rolls back → `500`). Denials and provider/link diagnostics without a persisted change use a separate best-effort transaction. Required P intent and terminal disposition events commit with the state change. Diagnostic audit failure logs a fixed class and leaves the response unchanged.
 - **Protection (PD-04 M1 portion):** row triggers refuse `UPDATE`/`DELETE` (both engines); statement trigger refuses `TRUNCATE` (PostgreSQL); no grant or policy for those operations. Stated limit: a compromised runtime can still insert false rows.
 - **Retention:** never deleted in M1; OD-10 governs any future purge via the owner-only maintenance exception (`016` §8).
 
@@ -237,9 +275,10 @@ As `016` §2.3, with these amendments:
 
 - `idempotency_key` is a `Uuid` taken from the request **body** (X-10). UK `(requested_by_user_id, idempotency_key)`.
 - `request_sha256` = SHA-256 of canonical JSON `{"display_name","email","role"}` (keys sorted, email trimmed and lower-cased, display name trimmed), excluding `idempotency_key`.
-- `email_normalized` is personal data. Retention: OD-10; proposed default for owner review is to keep it while the row is open and for 30 days after a terminal state, then null it through an owner-run maintenance revision (needs a later decision; not M1).
+- **M1 retention:** email and display name remain NOT NULL and immutable; retain the row, normalized request digest, operation key and outcome for replay. These fields and their derivatives can be personal data. OD-10 must decide later retention, anonymization and replay expiry. Any future nulling or removal requires explicit schema and maintenance approval, with a separately audited operation. PD-04 protection remains in force.
 - Partial UK `uq_prov_open_email (email_normalized) WHERE state IN ('requested','auth_created','needs_attention')` (supported by PostgreSQL and SQLite ≥ 3.8).
-- Mutation: transition trigger (arrows of `016` §5.2), set-once `auth_user_id`/`user_id`, column-limited `UPDATE` grant, no `DELETE`.
+- **Attempt fencing:** add `lease_expires_at` (nullable UtcDateTime), and use existing `version` as the fencing generation. Every claim and every transition increments `version`; a claim sets its expiry. Finalization checks the generation and expiry before changing any rows. Add immutable-once `create_dispatched` (Boolean NOT NULL, default false) to record one permission to send a create. Terminal records have no lease.
+- **Terminal reason:** `last_error_class` stores a stable class for terminal failure or attention. `user_id` is set once on completion or on a failed already-linked outcome, and the latter persists the existing user reference for replay. Both use the existing restricted FK. Follow the transition rules in §8.3, set-once IDs, column-limited updates, and no delete.
 - Not scientific evidence. Its audit trail is `audit_events`.
 
 ### 7.4 ERD (M1)
@@ -294,6 +333,8 @@ erDiagram
         timestamptz updated_at
         timestamptz completed_at
         int version
+        timestamptz lease_expires_at
+        boolean create_dispatched
     }
 ```
 
@@ -327,39 +368,147 @@ Rejected combinations: server-side creation **without** a durable table (reopens
 - The provider identity is verified with `AuthAdminPort.get_user(uid)` using the server-only secret key: it exists, `email_confirmed = true`, not banned, not deleted, not anonymous.
 - Public sign-up stays disabled in project settings. Role metadata on the provider is ignored.
 
-### 8.2 Package L — link-only (narrower alternative from `016` §5.6, completed)
+### 8.2 Package L — conditional link
 
-Request `POST /v1/users` `{auth_user_id, expected_email, display_name, role}` (`extra = forbid`). `expected_email` is compared, never stored.
+An authorized provider operator invites or prepares the account outside
+GrainVision. The recipient proves mailbox ownership through the provider. An
+active GrainVision admin submits `{auth_user_id, expected_email, display_name,
+role}`. Provider and GrainVision admin responsibilities may be assigned to
+different people. Each submission verifies provider eligibility and current
+email outside the database transaction, including duplicates. A timeout
+returns `503 auth_provider_unavailable` with `Retry-After`; a definitive
+verification failure returns `422 identity_verification_failed` with a
+classified reason (missing, mismatched, unconfirmed, banned or anonymous;
+use the wire values in §11.4). These attempts never change the local user.
 
-1. Authenticate; require active `admin`.
-2. `get_user(auth_user_id)` **outside** any database transaction. Provider error/timeout → `503 auth_provider_unavailable`, best-effort audit `user.link_failed` (`error_class = provider_unavailable`), nothing written. Verification failure → `422 identity_verification_failed` with `details.reason ∈ {not_found, email_mismatch, email_unconfirmed, banned, anonymous}` (admin-only route; reasons are not secret to an admin), best-effort audit.
-3. One transaction: insert `users` (`creation_source = 'admin'`, `created_by_user_id = caller`) + audit `user.created`. Commit → `201 UserCreated {user, operation_id: null}` with `Location`.
-4. **Unique violation on `auth_user_id`** (retry, lost acknowledgement or concurrent request): re-read the row. If `created_by_user_id = caller` and `display_name`, `role` equal the request → `200 UserCreated` (**replay**, same body as the original apart from current `version`/`updated_at`). Otherwise → `409 account_already_exists` with `details.user_id`.
+In the mutation transaction take the §9.2 lock and recheck actor authority.
+Insert the verified UID and success audit atomically; return `201 UserCreated`
+plus `Location`. A unique UID collision rolls back the insert savepoint
+before rereading (PostgreSQL requires rollback following a constraint error).
+Classify only the named UID uniqueness violation; propagate other database
+failures. If the current row is active and creator, normalized display name
+and role match, return `200 UserCreated` with the **current** user and null
+operation ID. Otherwise return `409 account_already_exists` with `user_id`.
+This conditional link never overwrites a row, silently reactivates a user, or
+duplicates a success audit. It has no replay record.
 
-| Case | Result | Never |
-|---|---|---|
-| Lost `201` acknowledgement, admin retries | `200` replay | Second row |
-| Two admins link the same UID at once | One `201`; the other `409 account_already_exists` | Two rows |
-| Provider outage | `503`, nothing written; retry later | Partial row |
-| Provider identity deleted after verification, before insert | Row exists but no token can be issued; reconciler report shows drift | Automatic deletion |
-| DB unavailable | `503 database_unavailable` | — |
+| Repeat scenario | Result after provider verification |
+|---|---|
+| Lost 201, unchanged active row, same creator | 200 current representation |
+| Role or name changed, or row inactive | 409 even on identical original submission |
+| Another admin created the same UID | 409 with the existing row ID |
+| Provider temporarily unreachable | 503 even if an existing row matches |
+| Provider identity now ineligible | 422 even if an existing row matches |
 
-Costs: the admin needs Supabase dashboard access to create identities and must copy the UID; invitations happen outside GrainVision. Benefits: no cross-system write, no compensation, no email stored, no dependency on unverified `app_metadata` support, 19-table Gate 1.
+### 8.3 Package P — fenced provisioning and first sign-in
 
-### 8.3 Package P — durable server-side provisioning (`016` §§4–5, amended)
+**Intent and ownership.** Validate and authorize the request, then commit
+`requested` plus its audit in transaction A. Use the actor/key uniqueness and
+normalized body digest for replay, and the partial open-email uniqueness for
+different operations. On a constraint race roll back a savepoint, reread and
+classify key/hash before classifying an email collision. Claim the operation
+under row lock (SQLite immediate write transaction) and issue a `version` fence
+and bounded lease. The API and reconciler use the same claim. While held,
+an identical retry returns the existing pending result without a second
+provider attempt. Takeover after expiry may observe/reconcile; it may never
+repeat a dispatched create. Normal transitions consume the fence. Use the DB
+decision clock after acquiring the relevant lock, and check both generation
+and live lease for finalization. A stale response cannot finalize or regress a
+newer state.
 
-`016` §5 applies with these amendments:
+**Provider write.** Search once under the lease before adopting or sending
+anything, with a bounded paginated lookup. Ambiguous or incomplete results
+cannot prove absence. Commit a fenced, one-way `create_dispatched=true`
+before making one provider create request. No adapter retries for that
+write. A crash between setting the flag and sending is indistinguishable
+from a lost response. Re-read for a matching marker, and if unavailable stay
+pending for the bounded observation window, then move to `needs_attention`.
+A missing marker or uncertain write is never handled by another create or
+by auto-deletion. Require verified atomic marker support on the eventual
+pinned Auth adapter. A follow-up marker write is not a supported fallback.
+If atomic marking cannot be verified, Package P is unavailable under this
+proposal. A marked candidate must match the expected normalized email and
+provider eligibility before linking. A known foreign unlinked identity is
+`needs_attention`, distinct from an already-linked identity (terminal conflict).
+A definitive provider rejection records terminal failure only when it rules
+out a write and a complete reread finds no created identity. A timeout,
+unexpected rejection, incomplete lookup or disappearing marker is uncertain.
 
-- Request `POST /v1/users` `{idempotency_key, email, display_name, role}`; key in the body (X-10).
-- Responses: `201 UserCreated {user, operation_id}`; `200` replay of a completed operation (same body); `202 ProvisioningPending {operation_id, state, retry_after_seconds}` with header `Retry-After`, where `state ∈ {requested, auth_created}`; a replay of a still-pending operation returns `202` again; `409 idempotency_key_reuse` (same key, different body; OD-13); `409 provisioning_in_progress` (`details.operation_id`); `409 account_already_exists` (`details.user_id`); `409 auth_identity_exists_unlinked` (`details.operation_id`, state `needs_attention`); `422 provisioning_rejected` (provider definitively rejected the input, state `failed`); `503 database_unavailable` at Txn A.
-- Provider correlation marker in `app_metadata.gv_provisioning_id`. *Unverified:* the `admin.createUser` reference does not document `app_metadata`. If the REST call does not accept it, the adapter sets it with an admin update immediately after creation; an identity without the marker is **never** adopted automatically (→ `needs_attention`).
-- Email lookup is a paged `list_users` scan (Supabase documents only `page`/`perPage`, no email filter). Capped at 50 pages × 1000; exceeding the cap → `needs_attention` with `last_error_class = lookup_cap_exceeded`.
-- Reconciler `scripts/reconcile_accounts.py` and fault matrix: `016` §§5.4–5.5 unchanged.
+**First sign-in.** Provider creation uses the requested email and correlation
+marker without auto-confirming email or transmitting a password. The
+authorized operator tells the recipient to use the approved dashboard
+email-sign-in flow for the existing account. The candidate flow uses
+Supabase's email OTP/magic link with existing-account-only configuration.
+The adapter records the marked identity as `auth_created`; admin sees
+`202` with `pending_reason: email_verification` until mailbox proof and
+provider confirmation are observed on reread. Supabase owns delivery and
+session issuance. Invitations are a separate provider action, used for L;
+GrainVision POST does not send an invitation. Verify the unconfirmed-existing
+account flow with the pinned provider in a later authorized environment.
+If it fails, defer P or review a distinct onboarding design. Until the
+local link commits, an issued token still gets `403 account_not_provisioned`.
+`201` means a confirmed identity was linked and audited. It conveys neither
+delivery nor a guaranteed usable session. UI says “Account linked” and may
+direct the user to sign in separately. [Create user](https://supabase.com/docs/reference/javascript/auth-admin-createuser) ·
+[Invitations](https://supabase.com/docs/guides/auth/users) ·
+[Passwordless email sign-in](https://supabase.com/docs/guides/auth/auth-email-passwordless).
+
+**Finalize and reconcile.** After bounded provider verification, take the
+§9.2 lock, then the operation row lock. Recheck lease, fence, eligible
+state, and initiating admin authority before link. Commit user, audit and
+completion atomically. On conflict or ambiguity, the new owner rereads
+local and provider facts; a link committed by this operation resolves to
+completed. A revoked initiating admin leaves the operation in attention and
+requires an authorized reconciliation disposition. The report-only reconciler
+may resume observation or finalize after a fresh claim. An authorized CLI may
+abandon an undispatched operation under the same lock and when no live owner
+exists. A dispatched unresolved attempt remains open until its outcome is
+established, including any late success; the CLI may abandon a settled
+unlinked case with explicit disposition after provider and local recheck.
+Abandonment is local and audited. This package never deletes provider users.
+Provider action remains a separate authorized administrative workflow.
+
+| State on same actor/key/body replay | Response |
+|---|---|
+| requested or auth_created | 202 with operation ID, state, `pending_reason` (`provider_outcome` or `email_verification`), and retry delay |
+| completed | 200 current linked `User` plus original operation ID, including any later edits or deactivation |
+| failed, definitive rejection | 422 `provisioning_rejected` with operation ID |
+| failed, already linked by another operation | 409 `account_already_exists` with stored user ID |
+| abandoned | 409 `provisioning_abandoned` with operation ID |
+| needs_attention | 409 `auth_identity_exists_unlinked` for confirmed foreign identity, otherwise `provisioning_needs_attention`, each with operation ID |
+
+A different body under the same key always returns `409 idempotency_key_reuse`.
+A different operation for an email with open work returns
+`409 provisioning_in_progress`. The terminal result class is stable; a
+completed representation is live. This avoids a second PII-bearing success
+snapshot and does not promise identical serialized responses.
+
+Allowed transitions are requested → auth_created, completed, failed,
+needs_attention or abandoned, and auth_created → completed, failed,
+needs_attention or abandoned. An authorized CLI may resume needs_attention
+to requested or auth_created for observation, preserving the dispatch flag;
+it may abandon only a settled case. Completed, failed and abandoned cannot
+be reopened. A lease exists only in requested or auth_created. Claims and
+updates bump version exactly once. The lease budget exceeds the bounded
+provider call budget; test the exact expiry and stale completion.
+Elapsed time or an empty paged lookup alone cannot settle a dispatched write.
+For retained attention, clear the lease and keep the open-email uniqueness
+constraint in force. Before abandoning a dispatched-but-settled operation,
+confirm there is no live claimant, no still-uncertain provider call or
+pending writer, and no local link. An operator cannot waive those checks.
+Terminal results and their replay fields stay immutable.
 
 ### 8.4 Fault-injection acceptance (by package)
 
-- **L:** provider timeout/5xx; each `reason`; lost `201` then retry; concurrent same-UID links by same and different admins; forced audit-insert failure rolls back the link; forced denial-audit failure leaves the response unchanged; no access before commit.
-- **P:** `016` §11.4 in full, plus marker-absent identity → `needs_attention`, lookup cap, `202` replay while pending.
+- L: same/different actor collisions, savepoint rollback, lost acknowledgment,
+  later role/name/deactivation, provider outage on retry, forced success-audit
+  failure (rollback) and best-effort diagnostic audit.
+- P: concurrent HTTP retry/reconciler/abandon, expiry and stale completion,
+  crash before send and lost create response, late marked identity, incomplete
+  lookup, denied adoption without marker, provider outage, email proof wait
+  and confirmation, demoted initiating admin, terminal replay, and current
+  completed representation after patch. Verify provider create is attempted
+  at most once per persisted dispatch permission and no automatic delete.
 
 ## 9. Account lifecycle, bootstrap and recovery (GV-C03)
 
@@ -374,28 +523,57 @@ Costs: the admin needs Supabase dashboard access to create identities and must c
 
 ### 9.2 Last-admin invariant and concurrency
 
-Invariant: **at least one row with `role = 'admin' AND is_active` exists after every committed change**, once bootstrap has run.
+Once bootstrap completes, each committed mutation preserves at least one
+locally active admin. **Every `users` mutation** uses the same write
+transaction guard, including create/link, all PATCH variants, bootstrap,
+recovery and CLI reconciliation. Taking the guard for every mutation avoids a
+race while deciding whether the target currently counts as an admin.
+PostgreSQL uses one fixed transaction advisory key in the application database
+at READ COMMITTED, acquired **before** row locks and before reading actor,
+target, or admin membership. SQLite uses the existing `BEGIN IMMEDIATE`
+before reads. If Package P also needs an operation row lock, order is admin
+guard then operation row. Provider calls occur outside the write transaction.
 
-- Any change that removes admin power from a row (role change away from admin, or deactivation of an admin, including self) first locks all active admin rows (`SELECT id FROM gv.users WHERE role='admin' AND is_active ORDER BY id FOR UPDATE`; SQLite: the transaction is already `BEGIN IMMEDIATE`) and refuses with `409 last_admin` if it would leave zero.
-- Concurrent removals of two different admins serialize on those locks; the second sees one remaining admin and is refused. Required verification uses two real connections on each engine.
-- The invariant is local. It cannot know whether that admin can still sign in; §9.4 handles the case where nobody can.
+Under the guard, recheck the caller is still an eligible admin, expected
+target version, and current active-admin count. A stale version gives
+`409 version_conflict`; last-admin loss gives `409 last_admin`. Lock/DB
+failure rolls back and returns a retryable infrastructure failure. Never
+report success before commit; audit rows share the transaction. Bootstrap
+also checks the immutable slot under the guard. Recovery follows §9.4.
 
 ### 9.3 Bootstrap
 
-`016` §6.4 steps 1–5, with `creation_source = 'bootstrap'`, `bootstrap_slot = 1`. Refused for ever once any `bootstrap_slot = 1` row exists. Authorized by the owner in writing (approval-record entry naming the person and UID). Concurrent bootstraps: PostgreSQL advisory lock + UK on `bootstrap_slot`; exactly one row.
+`016` §6.4 steps 1–5, with `creation_source = 'bootstrap'`, `bootstrap_slot = 1`. Refused for ever once any `bootstrap_slot = 1` row exists. Authorized by the owner in writing (approval-record entry naming the person and UID). Concurrent bootstraps: the §9.2 guard + UK on `bootstrap_slot`; exactly one row.
 
 ### 9.4 Break-glass recovery (corrects X-04, X-05)
 
-`scripts/recover_admin.py --authorization-ref <ref> (--promote <users.id> | --reactivate <users.id> | --link-new --auth-user-id <uid> --expected-email <email> --display-name <name>) [--deactivate-stranded]`
+The proposed CLI requires `--authorization-ref` and one of
+`--promote`, `--reactivate`, or `--link-new`, with optional
+`--deactivate-stranded`. The authorized CLI presents the target and confirms the operation before
+starting its bounded verification. It snapshots active-admin IDs and
+versions plus target ID/version (or intended new UID) in a short read,
+verifies the issuer binding, then checks each provider identity and target
+outside the write lock. “Usable” here means provider eligibility, not proof
+of an actual sign-in. Refuse on any usable active admin or inconclusive
+provider result. Use an elapsed monotonic age limit of 60 seconds from the
+start of verification to the final under-lock recheck (proposed test value
+under D8); a timeout or changed snapshot causes no writes and requires a
+fresh attempt and confirmation.
 
-1. Loads configuration and checks the Supabase URL/issuer binding (`016` §6.4 step 1).
-2. Lists active admins. For each, calls `get_user`. An admin is **usable** if the provider identity exists, is confirmed, not banned, not deleted.
-3. **Refuses** if any usable active admin exists (they must act through the API). Provider unreachable → refuses (cannot prove the condition).
-4. Verifies the target identity with `get_user` (as bootstrap step 2).
-5. One transaction (advisory lock on PostgreSQL; `BEGIN IMMEDIATE` on SQLite): re-checks that no active admin row changed since step 2 (compares the set of IDs and versions), then promotes, reactivates, or inserts a new admin row with `creation_source = 'recovery'`, `created_by_user_id = NULL`. With `--deactivate-stranded`, stranded admin rows are deactivated (`deactivated_by_user_id = NULL`). Audit `system.admin_recovered` (and `system.admin_deactivated_by_recovery` per stranded row) with the authorization reference and reason class.
-6. Interactive confirmation; exit codes distinguish refused, verification failed, provider unavailable and success.
+Acquire the §9.2 guard, reread the active set, compare every version and
+recheck the target version or new UID uniqueness, then promote, reactivate,
+or link a new recovery row with `creation_source='recovery'` and null creator.
+Optional deactivation of verified stranded admins and all audit entries
+commit atomically. Keep an owner authorization reference, reject a
+stale target, and preserve an active admin after the transaction. This
+coordinates local changes; out-of-band provider changes after verification
+remain possible and must be reconciled. No automatic provider mutations.
 
-Limit stated honestly: anyone with the server's secrets can run it; the controls are owner authorization and a permanent audit row.
+Test both engines with two connections for demote/demote, recovery/API
+promotion, recovery/API deactivation, recovery versus new link/bootstrap,
+two recovery attempts, target version drift, expired provider verification,
+lock failure and rollback on audit error. No case may grant access based on
+an obsolete recovery snapshot.
 
 ### 9.5 Provider drift
 
@@ -409,25 +587,53 @@ Limit stated honestly: anyone with the server's secrets can run it; the controls
 
 ## 10. JWT verification (GV-C05, final proposal)
 
-`016` §7 applies, with these amendments:
+Keep the issuer/JWKS binding and signature-first checks of `016` §7.
+Require asymmetric ES256 or RS256 and `iss`, `aud`, `exp`, `iat`, UUID
+`sub`, `role=authenticated`, `session_id`, `is_anonymous=false`. Proposed
+clock leeway is 30 seconds on `iat`, `nbf` and `exp` (TP-2). Local role
+and active status are checked on each authorized request.
 
-| Item | Rule |
+Use a monotonic cache clock. Record `last_success_at` after validation of
+a whole usable JWKS response. Record attempt start and outcome separately.
+A validated success replaces the key set atomically, including removals.
+Fresh means age < 600 seconds; stale may be used for a known cached key
+after a failed refresh only, when age < 600 + grace (TP-1, default 1800).
+A failure never advances `last_success_at`. Single-flight refresh is
+per issuer/process. Concurrent callers await the same bounded attempt.
+Attempts start at least 60 seconds apart, including on unknown keys.
+An absent, malformed or structurally invalid token still gets its
+ordinary 401 before a lookup when that can be determined safely.
+
+| Key/cache case | Outcome |
 |---|---|
-| Required claims | `iss`, `aud`, `exp`, `iat`, `sub`, `role`, `session_id`, `is_anonymous` must be present (Supabase documents these among the claims "always present"; `aal`, `email`, `phone` are present but not required or used) |
-| Algorithms | `GV_AUTH_ALLOWED_ALGORITHMS` ⊆ {`ES256`, `RS256`}, default both. Supabase recommends ES256; EdDSA is "coming soon" and needs a reviewed change |
-| Leeway | 30 s on `exp`, `nbf`, `iat` (TP-2) |
-| JWKS freshness | Fresh TTL 600 s. Supabase's edge caches the JWKS for 10 min and recommends waiting ≥ 20 min after key changes |
-| Unknown `kid` | One single-flight refetch, at most once per 60 s; still unknown → `401 not_authenticated` (`reason = invalid`) |
-| Refresh failure (X-06) | Cached keys stay usable for at most `GV_AUTH_JWKS_STALE_GRACE_SECONDS` past their fresh TTL (default 1800, range 0–1800; `0` = fresh-only). After that, or with no cache → `503 auth_keys_unavailable`, `Retry-After: 30`. A **successful** refresh replaces the set immediately, so a key removed from the JWKS stops working at the next successful refresh |
-| Revocation latency (documented) | Normal: ≤ 20 min (Supabase layers) + ≤ 10 min (local TTL) ≈ 30 min. During a JWKS outage, + stale grace (≤ 30 min) ≈ 60 min worst case. Account deactivation: next request |
-| Diagnostics | `401` body: `details.reason ∈ {missing, malformed, expired, invalid}` only. `WWW-Authenticate: Bearer`. Logs carry reason class, `kid`, issuer-match boolean and `request_id`, never the token or claims beyond `sub` hash. Invalid tokens are never written to `audit_events` |
-| After verification | `users` lookup: none → `403 account_not_provisioned`; inactive → `403 account_inactive`; role only from the row |
+| Known fresh key | Verify locally; verified claims proceed; invalid signature or claims → 401 |
+| Known usable stale key after failed refresh or during its cooldown | Verify as above; at stale boundary → 503 |
+| Unknown key after successful refresh; still absent | 401 invalid |
+| Unknown key, throttle suppresses refresh, latest attempt succeeded and cache remains fresh | 401 invalid based on the recent successful set |
+| Unknown key with refresh failure or cooldown after failure | 503 even if other stale or fresh keys exist |
+| Missing cache, expired cache or stale with grace zero, no successful refresh | 503 |
+| Successful rotation/revocation response | Replace set immediately; newly present key can verify and removed key is rejected |
 
-The fixed test matrix of `016` §7 applies, plus: stale-within-grace accepted, stale-beyond-grace `503`, grace `0` behaves fresh-only, successful refresh without the old `kid` → `401`.
+503 uses `auth_keys_unavailable` and `Retry-After: 30`; a client can see
+another 503 during cooldown. Diagnose with fixed reason classes and server
+request ID. Omit the unverified `kid`, receipt token, provider response and
+unverified claim values from logs and error bodies. Invalid tokens never
+create audit rows. Provider propagation and local cache settings affect
+signing-key revocation timing; no end-to-end bound is assumed.
+[Supabase signing keys](https://supabase.com/docs/guides/auth/signing-keys).
+
+Run controlled-clock cases starting with successful fetch at t=0: known at
+599; failed refresh at 600 then stale-accepted at 601; unknown at 601 under
+failed cooldown → 503; unknown at 10 after successful fetch → 401; stale
+at 2399 after refresh failure still verifies, at 2400 cannot; grace zero
+rejects at 600 on outage. Exercise cold failure and recovery, malformed
+key sets, single-flight concurrent misses, a rotation success replacing the
+set, and success followed by throttled absent key. Use UTC for JWT claim
+checks independently of the monotonic cache clock.
 
 ## 11. Frontend identity contract (GV-C04, proposed for M1-D6)
 
-Fixtures: [`../../shared/contracts/m1-identity/`](../../shared/contracts/m1-identity/README.md). Contract version `m1-identity/0.2.0-proposed`. **Provisional**: not frozen until M1-D6 approval, FE/QA review and the WG-3 OpenAPI freeze.
+Fixtures: [`../../shared/contracts/m1-identity/`](../../shared/contracts/m1-identity/README.md). Contract version `m1-identity/0.3.0-proposed`. **Provisional**: not frozen until M1-D6 approval, FE/QA review and the WG-3 OpenAPI freeze.
 
 ### 11.1 Flows (browser)
 
@@ -445,7 +651,23 @@ Fixtures: [`../../shared/contracts/m1-identity/`](../../shared/contracts/m1-iden
 
 Removed from the OD-B01 M1 portion: login and logout routes (X-09).
 
-Authorization order: authentication → active account → role → validation → resource lookup. A non-admin therefore gets the same `403 forbidden` body for any `/v1/users*` request whether or not the target exists (zero disclosure).
+**Authorization and validation order (GV-D07).** JSON syntax decoding on
+body-taking operations is the sole early validation exception. FastAPI can
+decode before route dependencies. Malformed JSON returns a fixed
+`422 validation_error` item `{type: "json_invalid", loc: ["body"], msg:
+"Malformed JSON."}`, irrespective of credentials; omit parse context,
+offset and input. This path performs no resource lookup or audit write.
+For syntactically valid requests, the order is bearer verification → active
+account → required role → schema/path/query validation → resource lookup.
+Missing/invalid auth gives 401; authenticated wrong role gives the same
+generic 403 on valid or invalid UUID/query/schema inputs; authorized callers
+get 422 on invalid inputs. Invalid path and query parameters must be
+validated only after the gate (e.g. dependency-independent raw routing, then
+validation). Authorization also precedes any application resource read.
+Test the matrix for POST/PATCH malformed and valid JSON and GET invalid UUID
+or query, with missing, invalid, wrong-role and authorized callers, plus
+existing/nonexistent target parity. A pre-body authorization boundary is
+an alternative if uniform precedence becomes an approved requirement.
 
 ### 11.3 DTOs (`snake_case`, `extra = forbid` on requests)
 
@@ -455,14 +677,23 @@ Authorization order: authentication → active account → role → validation �
 | `User` | `id`, `display_name`, `role`, `is_active`, `created_at`, `updated_at`, `created_by_user_id` (uuid \| null), `deactivated_at` (\| null), `version` (int) |
 | `UserPage` | `items: User[]`, `next_after: string \| null` (opaque cursor; ordering `created_at, id`) |
 | `UserCreated` | `user: User`, `operation_id: uuid \| null` (null in Package L) |
-| `ProvisioningPending` *(P)* | `operation_id`, `state ∈ {requested, auth_created}`, `retry_after_seconds` (int) |
+| `ProvisioningPending` *(P)* | `operation_id`, `state ∈ {requested, auth_created}`, `pending_reason ∈ {provider_outcome, email_verification}`, `retry_after_seconds` (int) |
 | `LinkUserRequest` *(L)* | `auth_user_id` (uuid), `expected_email` (email, ≤ 254), `display_name` (1–120 after trim), `role` |
-| `CreateUserRequest` *(P)* | `idempotency_key` (uuid), `email`, `display_name`, `role` |
+| `CreateUserRequest` *(P)* | `idempotency_key` (UUID v4), `email` (≤ 254), `display_name` (1–120 after trim), `role` |
 | `UpdateUserRequest` | `expected_version` (int ≥ 1, required), `display_name?`, `role?`, `is_active?` (at least one) |
 | `ErrorEnvelope` | `error`, `message`, `request_id`, `details` (unchanged WG-1 envelope) |
 | `ValidationErrorItem` | `type`, `loc`, `msg` (R-04; aligned with issue #3) |
 
-Never in any browser DTO: `auth_user_id`, email, `creation_source`, `bootstrap_slot`, `deactivated_by_user_id`, provider data, audit rows.
+Browser responses omit `auth_user_id`, email, `creation_source`, `bootstrap_slot`, `deactivated_by_user_id`, provider data, audit rows.
+
+Validation locations contain only known schema segments and structural
+indexes. For `extra_forbidden`, keep the containing location, e.g. `["body"]`
+for a top-level unknown key. For unsafe built-in messages (including parsing
+of UUIDs) and JSON decoding, use fixed M1 texts. Preserve safe static or
+schema-derived texts. Prohibit raw input, context and unknown property names
+anywhere in the serialized response. #3 implements the extra-property rule
+at its provisional head; the M1 boundary still owns safe malformed-body and
+primitive-error projection and the integrated regression tests.
 
 ### 11.4 Error catalogue (M1 additions in **bold**)
 
@@ -479,8 +710,10 @@ Never in any browser DTO: `auth_user_id`, email, `creation_source`, `bootstrap_s
 | 409 | **`idempotency_key_reuse`** *(P)* | `{}` |
 | 409 | **`provisioning_in_progress`** *(P)* | `{operation_id}` |
 | 409 | **`auth_identity_exists_unlinked`** *(P)* | `{operation_id}` |
+| 409 | **`provisioning_needs_attention`** *(P)* | `{operation_id}` |
+| 409 | **`provisioning_abandoned`** *(P)* | `{operation_id}` |
 | 422 | `validation_error` | `{errors: ValidationErrorItem[]}` |
-| 422 | **`identity_verification_failed`** *(L)* | `{reason}` |
+| 422 | **`identity_verification_failed`** *(L)* | `{reason}`: `not_found`, `email_mismatch`, `email_unconfirmed`, `banned`, `anonymous` |
 | 422 | **`provisioning_rejected`** *(P)* | `{operation_id}` |
 | 503 | `auth_keys_unavailable` | `{}` + `Retry-After` |
 | 503 | **`auth_provider_unavailable`** | `{}` + `Retry-After` |
@@ -491,7 +724,7 @@ Never in any browser DTO: `auth_user_id`, email, `creation_source`, `bootstrap_s
 ### 11.5 Headers, CORS and correlation
 
 - Request: `Authorization: Bearer <access_token>`, `Content-Type: application/json`. No cookies, no `Idempotency-Key` header.
-- Response: `X-Request-ID` (server-generated, equals `request_id` in error bodies and in `audit_events`), `Location` on `201`, `Retry-After` on `202`/`503`, `WWW-Authenticate: Bearer` on `401`.
+- Response: `X-Request-ID` (server-generated, equals `request_id` in error bodies and in `audit_events`), `Location` on `201`, `Retry-After` on `202` and identity `503` (database delay is illustrative; retry duration remains subject to FE/QA agreement), `WWW-Authenticate: Bearer` on `401`.
 - CORS: allowlist from `GV_CORS_ALLOWED_ORIGINS`; `allow_credentials = false`; methods `GET, POST, PATCH`; request headers `Authorization, Content-Type`; exposed `X-Request-ID, Retry-After, Location`; `max_age 600`. A preflight from an allowed origin → `200` with `Access-Control-Allow-Origin: <origin>`; from a disallowed origin → `400` without `Access-Control-Allow-Origin` (Starlette behaviour). Preferred production deployment serves dashboard and API from one origin.
 
 ### 11.6 Inactive and unknown identities
@@ -532,217 +765,59 @@ FE and QA have **not** reviewed this contract. Requested review (to be recorded 
 
 **Health requirements:** `/v1/health` keeps its WG-1 contract; as the runtime login it must read the Alembic head (R-09). No identity data in the health body.
 
-**Later hosted deployment (separate written authorization, not M1):** session pooler port 5432; `sslmode=verify-full` + Supabase root certificate; migrations as the platform owner; `gv_api.<project-ref>` login provisioned by script; Data API off; public sign-up and anonymous sign-in off; asymmetric signing key active; sanitized catalog evidence (owners, effective ACLs, default privileges, RLS, role attributes), issuer/JWKS smoke test, append-only audit smoke test with synthetic data (`014` evidence items 1–4).
+**Later hosted deployment (separate written authorization, not M1):** session pooler port 5432; `sslmode=verify-full` + Supabase root certificate; migrations as the platform owner; cluster owner pre-provisions `gv_runtime` under §6.4 and later provisions `gv_api.<project-ref>`; Data API off; public sign-up and anonymous sign-in off; asymmetric signing key active; sanitized catalog evidence (owners, effective ACLs, default privileges, RLS, role attributes), issuer/JWKS smoke test, append-only audit smoke test with synthetic data (`014` evidence items 1–4).
 
 ## 13. Owner decision packet
 
-Nothing below is approved. Required approver for every item: **Project Owner**. Additional reviewers are listed per item. "Recommended" is the planner's recommendation only.
+D7 and D9 are ready as scope decisions. Other choices need the evidence
+below before exact-head approval. [Review dispositions](023-m1-identity-review-corrections.md).
 
-### M1-D1 — Corrected M1 tables
-
-| Field | Content |
-|---|---|
-| Existing proposal | `016` §2.1–2.2 |
-| Problem | GV-C03/C04 gaps; X-05 attribution |
-| Options | (a) Approve §7.1–7.2 as amended. (b) Approve `016` §2 unamended. (c) Keep the data-dictionary original |
-| Recommended | **(a)** |
-| Justification | Adds `creation_source`; keeps provenance honest; all invariants enforceable on both engines |
-| Security | Immutable linkage; no email held |
-| Failure recovery | Enables §9.4 without false attribution |
-| Frontend | `User` DTO §11.3 |
-| Schema | 2 tables, columns §7 |
-| Acceptance tests | `016` §11.1, §11.5; constraint tests for every CHECK on both engines |
-| Approvers | Owner; Backend lead (L3) review |
-
-### M1-D2 — PD-04 (M1 portion)
-
-| Field | Content |
-|---|---|
-| Existing proposal | `016` §8 |
-| Problem | Audit must survive bugs and manual edits |
-| Options | (a) Triggers both engines + PostgreSQL grants in `0001`. (b) Application discipline only |
-| Recommended | **(a)** |
-| Justification | PD-04 card (`008`); QA can test directly |
-| Security | Blocks update/delete/truncate/replace by the runtime |
-| Failure recovery | Maintenance exception only via owner-run revision with its own audit row |
-| Frontend | None |
-| Schema | Triggers on `users`, `audit_events` (+ `account_provisioning` in P) |
-| Acceptance tests | `016` §11.2, §11.7 |
-| Approvers | Owner; L1 consulted (PD-04 is shared with later evidence tables) |
-
-**PD-03 (M1 portion):** PCH-06 as revised by `010`: `users` and `audit_events` only (no `user_sessions`). Recommended: approve the M1 portion now; the rest of PD-03 stays with M2–M3.
-
-### M1-D3 — Principals, RLS, `gv` schema
-
-| Field | Content |
-|---|---|
-| Existing proposal | `016` §3 |
-| Problem | GV-C01 BLOCKER |
-| Options | (a) `gv_runtime`/`gv_api` split, explicit policies, schema `gv` (§6). (b) Same principals, tables in `public` with per-object revokes only (`016` §3.2 fallback) |
-| Recommended | **(a)** |
-| Justification | Two independent barriers against Data API exposure and platform default privileges |
-| Security | Runtime cannot own, bypass RLS, run DDL or mutate audit |
-| Failure recovery | Login rotation without migrations; downgrade leaves the cluster role |
-| Frontend | None |
-| Schema | `gv` schema; R-01 Alembic filter change |
-| Acceptance tests | §6.6, `016` §3.6 |
-| Approvers | Owner; Backend lead |
-
-### M1-D4, M1-D5, M1-D6 — reviewed together
-
-| Field | Package L | Package P |
+| Decision and question | Options and recommendation | Impact, effort and evidence |
 |---|---|---|
-| Existing proposal | `016` §5.6 (alternative) | `016` §§2.3, 4, 5 (recommended in `016`) |
-| Problem addressed | GV-C02 | GV-C02 |
-| D4 `account_provisioning` | Decline | Approve |
-| D5 strategy | Link existing provider identity | Server-side creation |
-| D6 routes | Five routes; `POST` = link | Five routes; `POST` = create, `202` pending |
-| Security | No cross-system write; admin needs dashboard access (project-wide power) | Dashboard access limited to owner; secret key used on the request path; marker in provider metadata (*unverified* API support) |
-| Failure recovery | Single transaction; replay by natural key; nothing to compensate | State machine, reconciler, compensation only after proof |
-| Frontend | Form needs Supabase UID + email; no pending state | Form needs email; must handle `202`, replay, five `409` codes |
-| Schema | 19 / 29 tables; no email stored | 20 / 30 tables; email stored (OD-10) |
-| Acceptance tests | §8.4 L | §8.4 P + `016` §11.4 |
-| Effort / risk | Low | High (largest M1 work package) |
+| D1 / M1 PD-03. Which identity records belong in M1? | Corrected users and audit tables, or historical alternatives. Recommend corrected §7 for honest attribution and versioned lifecycle. P is conditional on D4–D6. Defer later PD-03 work | Two base tables, moderate two-engine work. FE User/version; security stable provenance and local roles. Require FK, timestamp, CHECK and recovery tests |
+| D2 / M1 PD-04. Where should audit protection live? | Recommend triggers plus restricted grants over application-only discipline | DB migration work, no FE change. Protects writes/deletes, with false inserts possible under compromised runtime. Require rollback, replace, truncate and actual-login tests |
+| D3 / TP-4. Who manages runtime roles? | Recommend dedicated gv with pre-provisioned retained shared role. Alternatives are public with revokes or a separate cluster-wide role coordination mechanism | Moderate DB bootstrap/reflection work, no FE change. Reduces role race and ownership risk. Require two-database setup/cleanup and drift proof |
+| D4–D6 / TP-3. Who provisions accounts and which contract freezes? | Decide L together (no P table, conditional link, UID/email UI) or P (durable table, server provisioning and pending confirmation). Recommend L. For P prefer body idempotency key over header for consistency and simpler CORS | L 2 M1/19 Gate 1, low app effort, authorized provider operator required. P 3/20, retains email, adds provider workflow and pending UI. Both add 10 at Gate 3A. Require replay, privacy/422, FE/QA and independent review. P also needs atomic marker and first-sign-in proof |
+| D7. Separate human and device auth? | Recommend human M1/device M4. Combined WG-4 binds human access to OD-17 | Low scope effort. Keep device DB/FE surface outside M1; verify routes and notify Edge |
+| D8. How should a stranded admin recover? | Recommend audited CLI with shared guard and proposed 60-second verification window. Historical refusal or manual SQL risks lockout or weak attribution | DB version recheck and serialization, moderate QA, no FE change. Require API/CLI race and provider-uncertain refusal tests |
+| D9. Is dispatch local-only? | Recommend isolated SQLite/PostgreSQL and fake provider/issuer. Hosted initialization is separately authorized | No hosted DB or real FE accounts, low scope overhead. Require 021 guards and separate SHA-specific dispatch |
+| TP-1. How long may cached keys survive outage? | Recommend 1800 seconds within proposed 0–1800. Shorter grace trades availability for reduced stale-key acceptance | No DB change; FE handles 503. Require controlled-clock and rotation scenarios |
+| TP-2. How much JWT clock skew? | Recommend 30 seconds within 0–60. Wider leeway accepts wider time windows | No DB change; FE sees expiry 401. Require claim-time boundary tests |
+| TP-5. Should prod app refuse migration credentials? | Recommend refusal over warning and separate credential/process ownership | Low configuration effort, no FE change, reduced privilege exposure. Require #3 safety evidence and scoped dispatch |
+| TP-6. Which request ID correlates HTTP and audit? | Recommend server-generated over client-provided IDs for integrity | DB audit ID and FE error display. Require middleware/error/preflight correlation evidence |
 
-**Recommendation (planner): Package L for M1**, keeping Package P fully specified for a later additive revision (`0005_*` or later) if self-service creation becomes necessary. This **changes `016`'s recommendation**. Reasons that were not known when `016` was written: `app_metadata` on `createUser` is undocumented; the `supabase` client is banned in `api-server`, so P needs a hand-written REST adapter; the email lookup is an unfiltered paged scan; and `web-dashboard` has no code yet, so the simpler contract unblocks FE sooner. The owner may equally choose P; both are complete.
-
-**M1-D6 also freezes (proposed):** `Me`, `User`, `UserPage`, `UserCreated`, error codes §11.4, CORS §11.5, server request IDs. Approvers: Owner; **Frontend Developer and QA Tester** (consumer agreement required, OD-B01 card); Backend lead.
-
-### M1-D7 — WG-4 split
-
-| Field | Content |
-|---|---|
-| Existing proposal | `016` §1, §12 |
-| Options | (a) WG-4a human identity in M1; WG-4b devices with M4/OD-17. (b) Keep WG-4 whole |
-| Recommended | **(a)** |
-| Justification | Device auth depends on OD-17; human identity does not |
-| Security / recovery / FE / schema | None beyond scope separation; no device tables in M1 |
-| Acceptance tests | Route inventory excludes device routes in M1 |
-| Approvers | Owner; Shared Edge contact informed |
-
-### M1-D8 — Bootstrap and recovery
-
-| Field | Content |
-|---|---|
-| Existing proposal | `016` §6.4 |
-| Problem | GV-C03; X-04 deadlock; X-05 attribution |
-| Options | (a) §9.3–9.4 as amended. (b) `016` §6.4 unamended. (c) Manual SQL by the owner |
-| Recommended | **(a)** |
-| Justification | Removes the deadlock; honest attribution; serialized |
-| Security | Needs server secrets + written owner reference; permanent audit |
-| Failure recovery | Covers lost, banned and deleted admin identities |
-| Frontend | None (CLI only) |
-| Schema | `creation_source` |
-| Acceptance tests | `016` §11.6 + stranded-admin recovery, refusal while a usable admin exists, provider-unreachable refusal, concurrent recovery |
-| Approvers | Owner |
-
-### M1-D9 — Local-only scope
-
-| Field | Content |
-|---|---|
-| Existing proposal | `016` §1, §12 |
-| Options | (a) M1 local only; hosted initialization separately authorized. (b) Include hosted initialization |
-| Recommended | **(a)** |
-| Justification | `AGENTS.md` rule 2; `014` approval boundary |
-| Security | No hosted credentials in M1 |
-| Acceptance tests | CI has no hosted connection; `021` guards |
-| Approvers | Owner |
-
-### Technical parameters for owner acknowledgement
-
-| ID | Parameter | Recommended | Alternatives |
-|---|---|---|---|
-| TP-1 | JWKS stale grace on refresh failure | 1800 s | 0 (fresh-only, more outages) … 1800 |
-| TP-2 | Clock leeway | 30 s | 0–60 s |
-| TP-3 | Idempotency key location (Package P) | Body `idempotency_key` | `Idempotency-Key` header (`016`) |
-| TP-4 | Test cleanup of `gv_runtime` | Drop only if created by the run and no dependants | Never drop |
-| TP-5 | `prod` refuses a migration URL in the app process | Yes | Warn only |
-| TP-6 | Request ID | Server-generated only | Accept client IDs (not recommended) |
+L suffices when an authorized operator can invite the initial team and
+hand verified UIDs to GrainVision admins through an approved channel. It
+supports active local roles, blinded-evaluator gating, audit and recovery.
+The blueprint does not require backend-managed onboarding for the
+software-first research MVP. P improves operator independence and pending
+UI but adds provider fencing, personal data retention and operational
+reconciliation. Defer it to an approved additive revision if operator
+access or account volume later makes application-managed onboarding
+necessary. FE/QA and the owner still decide D4–D6 together.
 
 ## 14. Parallel implementation handoff (not dispatched)
 
 ### 14.1 Ownership
 
-| Issue | Owns (create/modify) | Must not touch |
-|---|---|---|
-| **#4 BE-M1-03** schema | `alembic/versions/0001_identity.py` (**sole owner of the M1 revision chain**), `alembic/helpers.py`, `alembic/env.py`, `app/db/migrations.py` (R-01), `app/db/types.py` (`UtcDateTime`, `utc_now`), `app/models/identity.py`, `app/repositories/identity.py`, `app/services/audit_catalog.py` (action/detail allowlist data from §7.2), `scripts/provision_db_login.py`, `tests/pg_isolation.py` role helpers, `tests/migrations/`, `tests/db_privileges/`, `tests/fakes/identity_repos.py` (in-memory) | Routers, security, Auth adapter |
-| **#5 BE-M1-04** verifier | `app/security/{jwt_verifier.py, jwks_cache.py, dependencies.py}`, `app/integrations/jwks_client.py`, `app/services/identity.py`, `app/services/audit.py` (writer), `app/schemas/identity.py`, `app/routers/v1/auth.py`, `app/main.py` (R-02, R-03), auth settings in `app/config.py` (R-08 only if TP-5 is approved and separately dispatched), **all M1 error classes** in `app/errors.py` (§11.4), `requirements.in`/`.lock` (R-06), Ruff/layering rule changes (R-05, R-07), `tests/security/`, `tests/fixtures/test_issuer/`, route-inventory test | Migrations, models, user routes |
-| **#6 BE-M1-05** lifecycle | `app/routers/v1/users.py`, `app/services/users.py` (+ `provisioning.py` in P), `app/schemas/users.py`, `app/integrations/supabase_auth_admin.py`, `tests/fakes/auth_admin.py`, `scripts/{bootstrap_admin,recover_admin,reconcile_accounts}.py`, `tests/users/`, `tests/recovery/` | Migrations (asks #4), error classes (asks #5), lockfile (asks #5) |
-| **#3 BE-M1-02** diagnostics | `app/config.py` URL/validation diagnostics, `app/db/engine.py`, validation handler in `app/errors.py` | Identity code |
-| **#7 BE-M1-06** integration | Cross-slice acceptance tests, fixture contract tests (`tests/contract/m1_identity/` with a SHA-256 manifest of the copied fixtures), evidence | — |
+The [shared interface](024-m1-identity-implementation-interface.md) assigns
+single owners for migrations, lockfile, shared errors and the reviewed stub.
 
-`app/errors.py` is touched by #3 (validation handler) and #5 (new classes): #3 merges first or #5 rebases; the two changes are in different functions.
+### 14.2 Interfaces
 
-### 14.2 Interfaces (development prerequisite: one small "interface stub" PR by the #4 owner, no SQL, merged first)
-
-```python
-# app/repositories/identity.py  (Protocols + frozen dataclasses only in the stub)
-Role = Literal["admin", "researcher", "operator", "evaluator"]
-
-@dataclass(frozen=True)
-class UserRecord:
-    id: UUID; auth_user_id: UUID; display_name: str; role: Role; is_active: bool
-    creation_source: Literal["bootstrap", "admin", "recovery"]
-    created_by_user_id: UUID | None; created_at: datetime; updated_at: datetime
-    deactivated_at: datetime | None; deactivated_by_user_id: UUID | None; version: int
-
-class UserRepository(Protocol):
-    def get(self, user_id: UUID) -> UserRecord | None: ...
-    def get_by_auth_user_id(self, auth_user_id: UUID) -> UserRecord | None: ...
-    def list_page(self, *, after: tuple[datetime, UUID] | None, limit: int,
-                  role: Role | None, is_active: bool | None) -> list[UserRecord]: ...
-    def insert(self, record: UserRecord) -> None: ...          # raises DuplicateAuthUser
-    def update_if_version(self, user_id: UUID, expected_version: int,
-                          changes: Mapping[str, object], now: datetime) -> UserRecord | None: ...
-    def lock_active_admin_ids(self) -> list[UUID]: ...          # FOR UPDATE on PG
-
-class AuditRepository(Protocol):
-    def append(self, event: AuditEventRecord) -> None: ...
-```
-
-```python
-# app/integrations/auth_admin.py  (#6; Protocol in the stub)
-@dataclass(frozen=True)
-class ProviderIdentity:
-    auth_user_id: UUID; email_normalized: str; email_confirmed: bool
-    banned: bool; deleted: bool; is_anonymous: bool; provisioning_marker: UUID | None
-
-class AuthAdminPort(Protocol):
-    def get_user(self, auth_user_id: UUID) -> ProviderIdentity | None: ...  # raises ProviderUnavailable
-    # Package P only:
-    def create_user(self, email: str, marker: UUID) -> UUID: ...
-    def find_users_by_email(self, email_normalized: str) -> list[ProviderIdentity]: ...
-    def delete_user(self, auth_user_id: UUID) -> None: ...
-```
-
-```python
-# app/security (#5)
-@dataclass(frozen=True)
-class VerifiedToken: sub: UUID; session_id: str; expires_at: datetime; kid: str
-class TokenVerifier(Protocol):
-    def verify(self, token: str) -> VerifiedToken: ...   # raises TokenRejected(reason) | KeysUnavailable
-
-@dataclass(frozen=True)
-class Principal: user_id: UUID; role: Role; display_name: str
-def current_principal(request) -> Principal: ...         # FastAPI dependency
-def require_roles(*roles: Role) -> Callable[..., Principal]: ...
-# app/services/identity.py
-def resolve_principal(uow, sub: UUID) -> Principal: ...  # raises AccountNotProvisioned | AccountInactive
-```
+Review the neutral records, UoW, provider ports and package-specific
+operations before merging the interface stub.
 
 ### 14.3 Mocking boundaries and fixtures
 
-- #5 tests use the local test issuer (generated ES256/RS256 keys, JWKS served by a stub transport) and the in-memory `UserRepository` fake; no database needed for verifier unit tests.
-- #6 tests use the deterministic `AuthAdminPort` fake (fault injection before/after state change, timeout, banned, deleted, unconfirmed) and the in-memory repositories; database-backed tests run once #4 lands.
-- #4 needs no fakes; it tests against SQLite and disposable PG17.
-- All three validate their DTOs against the JSON fixtures (§11), copied into `api-server` by #7.
+Use the selected package's examples, transactional fake repositories, local
+issuer, fake provider and controlled clocks. Actual two-engine and provider
+evidence follows dispatch and any required separate authorization.
 
 ### 14.4 Prerequisites
 
-| Type | #4 | #5 | #6 |
-|---|---|---|---|
-| Development (start) | Owner approval of D1–D4, D9; dispatch | D6, D9; dispatch; interface stub | D4–D6, D8, D9; dispatch; interface stub |
-| Final integration (#7) | — | #3 merged; #4 merged | #4 and #5 merged |
+The [per-issue delivery matrix](024-m1-identity-implementation-interface.md#ownership-and-concurrent-delivery)
+separates development start, merge dependencies and final integration.
 
 ## 14A. Acceptance mapping
 
