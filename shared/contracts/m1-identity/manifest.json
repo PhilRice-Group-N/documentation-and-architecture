@@ -56,11 +56,11 @@
     },
     {
       "path": "fixtures/cors-preflight-allowed.json",
-      "sha256": "521a58268beafb4112f91b9d8a2ee19c2b175b981e91fa6e9bedb1b31e19b989"
+      "sha256": "8db60aab1a8e00adba30121074d75e3f95dbbddf86c5cd6af1fb1bee27fa65ec"
     },
     {
       "path": "fixtures/cors-preflight-disallowed.json",
-      "sha256": "d1dfa3ac26219d3bf49db80c27b94105b484bf429cbcb6233edc068e3dd266d9"
+      "sha256": "1cd79a9467728af5b477d79958368e84b3cebc29736938d8d51f64631913c04e"
     },
     {
       "path": "fixtures/users-create-422-validation-safe.json",

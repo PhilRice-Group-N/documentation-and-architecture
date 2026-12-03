@@ -26,7 +26,7 @@
       "Access-Control-Allow-Methods": "GET, POST, PATCH",
       "Access-Control-Allow-Headers": "Authorization, Content-Type",
       "Access-Control-Max-Age": "600",
-      "Vary": "Origin"
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers, Access-Control-Request-Private-Network"
     },
     "body": "OK"
   }

@@ -23,7 +23,7 @@
     "headers": {
       "Content-Type": "text/plain; charset=utf-8",
       "X-Request-ID": "req_e99ea528a50158cd6f4ed78f4d202a64",
-      "Vary": "Origin"
+      "Vary": "Origin, Access-Control-Request-Method, Access-Control-Request-Headers, Access-Control-Request-Private-Network"
     },
     "body": "Disallowed CORS origin"
   }
