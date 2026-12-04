@@ -1,7 +1,7 @@
 # Entity Relationship Diagrams
 
 > **Status: PROPOSED — not approved for implementation unless listed as authorized in the README status table. Nothing described here is implemented.**
-> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); owner decisions recorded in [`026`](../plans/026-m1-owner-decision-record.md) (Package L); not implementation-authorized.
 > Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/002`](../plans/002-database-schema-plan.md) (revision 3, `8a012f2`) §13, with `user_sessions` removed per [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03); M1 identity ERD added per [`plans/022`](../plans/022-m1-identity-design-reconciliation.md#74-erd-m1). Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
 
 Three diagrams: a small one for the Gate 1 software MVP, the complete proposed logical schema, and the M1 identity slice (`022` §7.4). Diagram ends are logical; [`data-dictionary.md`](data-dictionary.md) is authoritative for nullability. None of these tables is implemented.

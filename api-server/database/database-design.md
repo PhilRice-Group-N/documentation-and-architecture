@@ -1,7 +1,7 @@
 # Database Design
 
 > **Status: PROPOSED — not approved for implementation unless listed as authorized in the README status table. Nothing described here is implemented. Platform choices SB-01, SB-04, SB-07, SB-08, PD-01 and PD-05 are human-approved (2026-12-03).**
-> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); owner decisions recorded in [`026`](../plans/026-m1-owner-decision-record.md) (Package L); not implementation-authorized.
 > Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/002`](../plans/002-database-schema-plan.md) (revision 3, `8a012f2`) §0–§6, §9, §10.1–10.2, §12, §14–§15; [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03). Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
 
 This page explains **what the GrainVision database is for, which platform it runs on, and how it is organised**. Table-by-table detail is in [`data-dictionary.md`](data-dictionary.md); rules that protect scientific evidence are in [`constraints-and-scientific-integrity.md`](constraints-and-scientific-integrity.md).

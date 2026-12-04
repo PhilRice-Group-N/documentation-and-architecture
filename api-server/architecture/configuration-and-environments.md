@@ -1,7 +1,7 @@
 # Configuration, Environments and Secrets
 
 > **Status: MIXED — Full specification PROPOSED.** The WG-1 local settings subset (`Settings`, `.env.example` with placeholders, local SQLite/Docker PostgreSQL configuration, and sanitized Pydantic startup diagnostics) is authorized (`011` `APP-01`), independently verified (`019`), and owner-approved (`020`). It merged through backend PR [#1](https://github.com/PhilRice-Group-N/api-server/pull/1). The subsequent GV-A04 diagnostics correction is recorded in [update 003](../updates/003-gv-a04-diagnostic-closure.md). Live Supabase/Auth/Storage settings, the local test token issuer, and live blob backends remain **reserved placeholders / PROPOSED**. See the [approval index](../APPROVALS.md).
-> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); owner decisions recorded in [`026`](../plans/026-m1-owner-decision-record.md) (Package L); not implementation-authorized.
 > Sources: [`plans/003`](../plans/003-backend-architecture-plan.md) (revision 3, `8a012f2`) §12; [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03) §7, §11; M1 settings reconciled by [`plans/022`](../plans/022-m1-identity-design-reconciliation.md#3-implementation-reality-at-a79432e-amendments-to-016) and [`§10`](../plans/022-m1-identity-design-reconciliation.md#10-jwt-verification-gv-c05-final-proposal).
 
 ## Plain-English summary
