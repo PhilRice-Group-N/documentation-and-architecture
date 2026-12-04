@@ -39,7 +39,7 @@ The **publishable** key is a `web-dashboard` setting, not an `api-server` one. T
 
 Settings validation rejects invalid or unsafe production configuration. `SecretStr` masks secrets in representations, and the sanitized startup diagnostic exposes field names and error types. Raw Pydantic errors with inputs enabled still hold submitted values and must be treated as sensitive.
 
-Shared URL validation checks PostgreSQL option names and documented mode values in both Alembic modes. Offline SQL generation can still accept settings that libpq checks only when connecting. Online Alembic sanitizes PostgreSQL driver errors during connection acquisition. [Verified scope and limits](../updates/003-gv-a04-diagnostic-closure.md#known-limitations)
+Shared URL validation checks PostgreSQL option names and documented mode values in `Settings` validation, the engine factory and both Alembic modes. Offline SQL generation can still accept settings that libpq checks only when connecting. Online Alembic sanitizes PostgreSQL driver errors during connection acquisition. [Verified scope and limits](../updates/003-gv-a04-diagnostic-closure.md#known-limitations)
 
 ## Connection notes for Supabase
 

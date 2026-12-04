@@ -30,7 +30,17 @@ GitHub records all three review threads as resolved. The backend merge has paren
 
 ## Owner authorization and review
 
-Independent **human peer approval was not obtained**. The project owner explicitly authorized the manual merge of backend PR #27 as a one-time exception based on the successful independent Codex technical review and passing CI. GitHub records `jones21312321313213` as the manual merge actor. The exception applies only to backend PR #27. The permanent AI pipeline and peer-review policy remain in effect, including the review process for this documentation. [Backend merge timeline](https://github.com/PhilRice-Group-N/api-server/pull/27) · [Independent technical verdict](https://github.com/PhilRice-Group-N/api-server/pull/27#pullrequestreview-6173435010)
+Independent **human peer approval was not obtained**. The project owner provided the following statement for this record (recorded verbatim):
+
+> I confirm that I authorized the manual merge of backend PR #27 on December 4, 2026, Philippine time, based on the successful independent Codex technical review and passing CI.
+>
+> This was a one-time exception to human peer approval for PR #27 only.
+
+GitHub records the merge at `2026-12-03T16:08:47Z` (`2026-12-04 00:08` Philippine time). No GitHub approval review exists for PR #27, and none is implied here.
+
+**Reviewer attribution.** A separate Codex review agent performed the independent technical review. It had not written the PR #27 implementation. Its reviews were published through the repository owner's GitHub account (`jones21312321313213`), which also authored and merged PR #27. It was an independent AI technical review, not independent human peer approval.
+
+GitHub records `jones21312321313213` as the manual merge actor. The exception applies only to backend PR #27. The permanent AI pipeline and peer-review policy remain in effect, including the review process for this documentation. [Backend merge timeline](https://github.com/PhilRice-Group-N/api-server/pull/27) · [Independent technical verdict](https://github.com/PhilRice-Group-N/api-server/pull/27#pullrequestreview-6173435010)
 
 ## Testing results
 
