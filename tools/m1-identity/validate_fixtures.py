@@ -225,8 +225,8 @@ event = audit["expected_audit_event"]
 assert event["action"] == "user.deactivated" and event["outcome"] == "success"
 assert event["detail_json"] == {"version": audit["response"]["body"]["version"]}
 assert event["entity_id"] == audit["response"]["body"]["id"]
-print(f"PASS: {len(fixtures)} mock exchanges; {len(routes)} routes; {len(observed)} distinct error codes; "
-      "request/response DTOs, fault examples, replay, CORS and audit sample checked.")
 assert event["request_id"] == audit["response"]["headers"]["X-Request-ID"]
 assert "client-supplied-123" not in json.dumps((event, audit["response"]))
+print(f"PASS: {len(fixtures)} mock exchanges; {len(routes)} routes; {len(observed)} distinct error codes; "
+      "request/response DTOs, fault examples, replay, CORS and audit sample checked.")
 print(f"PASS: {len(manifest['files'])} manifest digests and {len(request_ids)} unique request IDs.")

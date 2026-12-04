@@ -32,3 +32,8 @@ is the corrected proposal.
 fixture set, hashes, links, diagrams and schema summaries. It does not
 establish runtime behavior. The blueprint, application branches and
 previous approval records remain authoritative within their existing scopes.
+
+Targeted re-review [6173432869](https://github.com/PhilRice-Group-N/documentation-and-architecture/pull/7#pullrequestreview-6173432869)
+resolved GV-D01–D05 and GV-D07–D11. GV-D06 verification against the merged
+backend, new finding GV-D12 and minor findings N-01–N-05 are recorded in
+[025](025-m1-identity-finalization-record.md).

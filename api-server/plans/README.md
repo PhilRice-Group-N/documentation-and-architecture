@@ -51,5 +51,6 @@ Lightweight technical plans supplementing GitHub Issues for `api-server`.
 | [`022-m1-identity-design-reconciliation.md`](022-m1-identity-design-reconciliation.md) — M1 identity reconciliation and decision packet (`BE-M1-01`, [`api-server#2`](https://github.com/PhilRice-Group-N/api-server/issues/2)) | PROPOSED — AWAITING INDEPENDENT REVIEW AND OWNER DECISIONS |
 | [`023-m1-identity-review-corrections.md`](023-m1-identity-review-corrections.md) | Proposed GV-D01–D11 dispositions |
 | [`024-m1-identity-implementation-interface.md`](024-m1-identity-implementation-interface.md) | Proposed #4–#6 shared interface and delivery sequence |
+| [`025-m1-identity-finalization-record.md`](025-m1-identity-finalization-record.md) | Proposed GV-D06/D12 dispositions, frontend alignment, owner decision packet and PR #7 merge prerequisites |
 
 Consolidated specifications derived from these plans: [`../architecture/`](../architecture/README.md) and [`../database/`](../database/README.md). Plans remain the historical record and are not rewritten.

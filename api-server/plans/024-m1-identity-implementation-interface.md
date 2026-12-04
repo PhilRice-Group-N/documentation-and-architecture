@@ -28,7 +28,9 @@ unavailable outcomes. Auth returns a verified token or fixed
 missing/malformed/expired/invalid/keys-unavailable classes. Services map
 failures to §11.4 through #5's shared wire errors. SQL, provider error text,
 client naming and raw input stay out of responses. #3 owns generic
-validation sanitization; #5 owns M1-specific boundary projection.
+validation sanitization (merged at `3de7442`); #5 owns M1-specific boundary projection,
+including mapping `json_invalid` to `loc: ["body"]` and `Malformed JSON.` in
+`app/errors.py` ([025 §2](025-m1-identity-finalization-record.md#2-malformed-json-normalization-stays-with-issue-5-n-02)).
 
 ## Transaction and repository ports
 
@@ -58,7 +60,7 @@ scripted clocks before using actual storage adapters.
 | Work | Development start | Merge prerequisites | Final integration |
 |---|---|---|---|
 | Shared stub, led by #4 | Written dispatch and joint #4/#5/#6 interface agreement | Small interface-only change merges before dependent implementation changes. Slice work against reviewed stub can run concurrently | Shared shape changes require agreement of all three owners |
-| [#4](https://github.com/PhilRice-Group-N/api-server/issues/4) schema and storage | D1–D4, PD-03/04 M1 portions, D9, TP-4 and written dispatch. Approved stub. Own sole 0001_identity, migration helpers, repositories, DB UoW and storage fakes | Rebase or explicitly reconcile #3's URL validation in alembic/env.py. Preserve normalized offline URL and online engine diagnostic behavior | Deliver real restricted-login ACL/RLS, dual-engine drift/downgrade and concurrency tests |
+| [#4](https://github.com/PhilRice-Group-N/api-server/issues/4) schema and storage | D1–D4, PD-03/04 M1 portions, D9, TP-4 and written dispatch. Approved stub. Own sole 0001_identity, migration helpers, repositories, DB UoW and storage fakes. If D3 option (a) is chosen, also own the local Compose and CI step that creates `gv_runtime` before `alembic upgrade` ([025 §7](025-m1-identity-finalization-record.md#7-remaining-finding-dispositions)) | Rebase or explicitly reconcile #3's URL validation in alembic/env.py. Preserve normalized offline URL and online engine diagnostic behavior | Deliver real restricted-login ACL/RLS, dual-engine drift/downgrade and concurrency tests |
 | [#5](https://github.com/PhilRice-Group-N/api-server/issues/5) verifier and auth route | D6, D9, SB-02/08, TP-1/2/6, approved stub and written dispatch. TP-5 needs separate scope | Sole dependency/lockfile owner. Own auth route/gate, app CORS/request IDs, shared HTTP errors and layering. Reconcile app/config.py and app/errors.py with #3 before overlap merges; deliver gate/error imports before #6 router wiring | Connect to #4 storage and consume #3 safety evidence before credential-bearing integration |
 | [#6](https://github.com/PhilRice-Group-N/api-server/issues/6) administration | D4–D8 including D7, D9, approved stub and written dispatch. Develop against fake gate, repositories and provider | Own user routes/service, lifecycle scripts and provider adapter; ask #5 for dependency changes and #4 for schema changes. Real router wiring waits on required gate/error interfaces and selected repository adapters | Verify chosen package with #4/#5 and provider/recovery fault schedules |
 | [#7](https://github.com/PhilRice-Group-N/api-server/issues/7) integration | Plan test matrix alongside authorized slices | Chosen #4/#5/#6 slices and accepted #3 on a pinned head | Run contract fixtures, route inventory, two-engine integration and consumer acceptance |

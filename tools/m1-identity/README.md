@@ -15,6 +15,11 @@ node tools/m1-identity/validate_links.mjs
 node tools/m1-identity/validate_links.mjs --render
 ```
 
+Run the Python validators without `-O`, which disables their assertions.
+`check_cors.py` replays the three CORS fixtures through the pinned Starlette
+`CORSMiddleware`. Run it with the `api-server` locked environment, for example
+`<api-server>/.venv/bin/python tools/m1-identity/check_cors.py`.
+
 Mermaid rendering requires a Chromium browser usable with its normal
 sandbox. Puppeteer can install one. To use an installed Chrome, set
 `PUPPETEER_EXECUTABLE_PATH` to its executable and install dependencies with
