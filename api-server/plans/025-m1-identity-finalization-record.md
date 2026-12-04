@@ -7,6 +7,8 @@
 > It does not authorize M1 implementation, migrations or any hosted Supabase operation.
 > Gate 0 and Gate 1 keep their existing status.
 > Author: Claude (planner of [022](022-m1-identity-design-reconciliation.md)).
+>
+> **Update 2026-12-04:** the owner decided §6 and Q-FE-1 to Q-FE-3 as recorded verbatim in [026](026-m1-owner-decision-record.md). The tables in §4 and §11 items 1–3 remain pending.
 
 | Repository | Revision read |
 |---|---|
