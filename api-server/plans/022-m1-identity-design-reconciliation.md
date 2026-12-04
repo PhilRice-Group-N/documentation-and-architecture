@@ -1,6 +1,8 @@
 # 022 — M1 Identity Design Reconciliation and Decision Packet (BE-M1-01)
 
 > **Status: PROPOSED — design version `m1-identity/0.3.0-proposed`.** Original plan: Claude. Targeted proposal corrections: Codex. Planner draft reconciled after review [6172957755](https://github.com/PhilRice-Group-N/documentation-and-architecture/pull/7#pullrequestreview-6172957755). Corrections are implementer self-checked. [Disposition register](023-m1-identity-review-corrections.md). **Not independently reviewed, not owner-approved, not implementation-authorized.** It does not close any finding, decide any `M1-D*` item, freeze any route or authorize issues [#4](https://github.com/PhilRice-Group-N/api-server/issues/4), [#5](https://github.com/PhilRice-Group-N/api-server/issues/5), [#6](https://github.com/PhilRice-Group-N/api-server/issues/6) or [#7](https://github.com/PhilRice-Group-N/api-server/issues/7). M1 is **NOT authorized**. Hosted Supabase is **NOT authorized**. Gate 0 and Gate 1 are **NOT passed**.
+>
+> **Owner decisions (2026-12-04):** recorded verbatim in [`026`](026-m1-owner-decision-record.md). Package L is selected and Package P is deferred. The statements above about undecided `M1-D*` items are superseded by `026`; implementation, route freeze and hosted work remain pending as `026` states.
 
 | Field | Value |
 |---|---|

@@ -2,7 +2,7 @@
 
 Lightweight technical plans supplementing GitHub Issues for `api-server`.
 
-> **M1 identity: PROPOSED** — see [`022`](022-m1-identity-design-reconciliation.md) (reconciles [`016`](016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+> **M1 identity: PROPOSED** — see [`022`](022-m1-identity-design-reconciliation.md) (reconciles [`016`](016-corrected-m1-implementation-readiness.md)). Owner decisions in [`026`](026-m1-owner-decision-record.md); not implementation-authorized.
 
 - **Source Repository:** `PhilRice-Group-N/api-server`
 - **Responsible Contributors:** Backend Developer (and AI planning/implementation agents)
@@ -52,5 +52,6 @@ Lightweight technical plans supplementing GitHub Issues for `api-server`.
 | [`023-m1-identity-review-corrections.md`](023-m1-identity-review-corrections.md) | Proposed GV-D01–D11 dispositions |
 | [`024-m1-identity-implementation-interface.md`](024-m1-identity-implementation-interface.md) | Proposed #4–#6 shared interface and delivery sequence |
 | [`025-m1-identity-finalization-record.md`](025-m1-identity-finalization-record.md) | Proposed GV-D06/D12 dispositions, frontend alignment, owner decision packet and PR #7 merge prerequisites |
+| [`026-m1-owner-decision-record.md`](026-m1-owner-decision-record.md) | RECORD OF HUMAN DECISION — M1-D1–D9 (Package L), PD-03/04 M1 portions, TP-1–TP-6, Q-FE-1–3 |
 
 Consolidated specifications derived from these plans: [`../architecture/`](../architecture/README.md) and [`../database/`](../database/README.md). Plans remain the historical record and are not rewritten.
