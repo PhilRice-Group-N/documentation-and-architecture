@@ -3,7 +3,7 @@
 Consolidated, human-readable database specification for `api-server`. Executable SQLAlchemy models and Alembic migrations will live **only** in the [`api-server`](https://github.com/PhilRice-Group-N/api-server) repository.
 
 > **Do NOT place operational `schema.sql`, `seed.sql`, or executable Alembic migration scripts in this repository** (ADR-2, SB-07).
-> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); owner decisions recorded in [`026`](../plans/026-m1-owner-decision-record.md) (Package L); not implementation-authorized.
 
 ## Status (2026-12-03)
 
@@ -16,7 +16,7 @@ See [`../APPROVALS.md`](../APPROVALS.md) for the central approval and verificati
 | Platform: PostgreSQL central + SQLite edge (PD-01); producer-generated UUIDs (PD-05); science only in `grainvision_core` (PD-06) | **Human-approved** |
 | Supabase as shared dev database (SB-01); Supabase Auth (SB-02); private Supabase Storage (SB-03); no direct browser access (SB-04); Alembic-only migrations (SB-07); new keys + asymmetric JWT (SB-08) | **Human-approved** |
 | Docker PostgreSQL for local development and tests (OD-B07) | **Human-approved** |
-| M1 identity design (`users`, `audit_events`, optional `account_provisioning`; schema `gv`, `gv_runtime`/`gv_api`, RLS policies) | **PROPOSED** — [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciling [`016`](../plans/016-corrected-m1-implementation-readiness.md)); awaiting independent review and owner decisions `M1-D1`–`M1-D9` ([`022` §13](../plans/022-m1-identity-design-reconciliation.md#13-owner-decision-packet)) |
+| M1 identity design (`users`, `audit_events`, optional `account_provisioning`; schema `gv`, `gv_runtime`/`gv_api`, RLS policies) | **PROPOSED** — [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciling [`016`](../plans/016-corrected-m1-implementation-readiness.md)); owner decisions recorded in [`026`](../plans/026-m1-owner-decision-record.md): Package L, so `account_provisioning` is deferred |
 | The 19 Gate 1 tables (20 if M1-D4 is approved), the 10 Gate 3A tables, all columns and constraints | **PROPOSED** — awaiting approval; revision 3 not independently re-verified; M1 reconciled in [`022`](../plans/022-m1-identity-design-reconciliation.md) (pending independent review) |
 | Hosted Supabase migrations, role creation, research-data upload | **Not authorized** |
 

@@ -1,7 +1,7 @@
 # Authentication, Authorization and Security
 
 > **Status: PROPOSED — not approved for implementation unless listed as authorized in the README status table. Nothing described here is implemented. Supabase Auth for people with application-owned roles (SB-02), modern keys and asymmetric JWT (SB-08) and no direct browser data access (SB-04) are human-approved directions; WG-1 implements **none** of this (only configuration placeholders).**
-> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); owner decisions recorded in [`026`](../plans/026-m1-owner-decision-record.md) (Package L); not implementation-authorized.
 > Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/003`](../plans/003-backend-architecture-plan.md) (revision 3, `8a012f2`) §6, §10, §14.5; [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03) §5, §7; M1 identity reconciled by [`plans/022`](../plans/022-m1-identity-design-reconciliation.md). Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
 
 Who may call what, how people and devices prove their identity, and how evaluator blinding is enforced.
