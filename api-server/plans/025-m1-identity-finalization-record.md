@@ -9,6 +9,8 @@
 > Author: Claude (planner of [022](022-m1-identity-design-reconciliation.md)).
 >
 > **Update 2026-12-04:** the owner decided §6 and Q-FE-1 to Q-FE-3 as recorded verbatim in [026](026-m1-owner-decision-record.md). The tables in §4 and §11 items 1–3 remain pending.
+>
+> **Update (owner report):** the frontend developer and QA tester agreed to the M1 identity contract through private messages, as reported by the project owner (§4). GV-D12 is resolved and the D6 route freeze is final.
 
 | Repository | Revision read |
 |---|---|
@@ -64,7 +66,7 @@ This changes behaviour for every route, so #5 states that in its PR. Precedence 
 - **Q-FE-2:** Drop region scoping and `superadmin` for the MVP, or raise a requirements change?
 - **Q-FE-3:** Which Supabase sign-in methods should the MVP enable?
 
-GV-D12 closes only when the frontend owner confirms the `/v1` contract or the owner amends requirements. **Status: open.**
+GV-D12 closes only when the frontend owner confirms the `/v1` contract or the owner amends requirements. **Status: resolved.** The owner answered Q-FE-1 to Q-FE-3 in [026](026-m1-owner-decision-record.md), and the frontend developer's agreement is recorded in §4.
 
 ## 4. Frontend and QA agreement
 
@@ -75,10 +77,14 @@ Reviewers check the contract `m1-identity/0.3.0-proposed` at the PR #7 head name
   - Are the 19 error codes, the zero-disclosure 403 pair, retry and replay fixtures, and CORS examples testable as written?
   - Is the [acceptance mapping](022-m1-identity-design-reconciliation.md#14a-acceptance-mapping) sufficient for #7?
 
-| Role | GitHub login | PR #7 head reviewed | Decision | Date |
-|---|---|---|---|---|
-| Frontend | — | — | **Not yet given** | — |
-| QA | — (owner to designate) | — | **Not yet given** | — |
+| Role | GitHub login | Decision | Source |
+|---|---|---|---|
+| Frontend developer | @Pakibabes | **Agreed** to the M1 identity contract | Private message, reported by the project owner |
+| QA tester | @sphynxxx | **Agreed** to the M1 identity contract | Private message, reported by the project owner |
+
+The agreement was obtained through private messages and reported by the project owner on 2026-12-04. It is not a GitHub approval. The exact wording, the confirmation dates, and any specific commit reviewed were not provided, so none is recorded. The contract in force is `m1-identity/0.3.0-proposed` on `main` (Package L and common fixtures).
+
+On this basis the D6 route freeze for the five `/v1` identity routes is final.
 
 ## 5. Package recommendation
 
@@ -111,7 +117,7 @@ Decide **D4, D5, D6 and TP-3 together**. Each other row can be decided on its ow
 | Finding | Disposition |
 |---|---|
 | GV-D06 | Verified against merged code (§1). Thread may be resolved |
-| GV-D12 | Open; alignment proposed (§3), awaiting frontend and owner |
+| GV-D12 | Resolved: owner decisions in 026 and frontend agreement in §4 |
 | N-01 local `gv_runtime` setup | If D3 option (a): #4 delivers the local Compose and CI step that creates the group before `alembic upgrade` ([024](024-m1-identity-implementation-interface.md#ownership-and-concurrent-delivery)). If (b): no step needed |
 | N-02 malformed JSON | Assigned to #5 (§2) |
 | N-03 CORS harness outside repo | Fixed: tracked as `tools/m1-identity/check_cors.py` |
@@ -160,7 +166,7 @@ The owner should name a reviewer (a backend peer or an agent session with no aut
 ## 11. PR #7 merge prerequisites
 
 1. PR #8 merged and reconciled into this branch (§8).
-2. Frontend and QA sign-off recorded in §4 against an exact head, closing GV-D12.
+2. Frontend and QA sign-off recorded in §4, closing GV-D12. Done by owner report; no exact head was confirmed.
 3. Independent review of that head (§10) with no open blocking findings.
 4. Owner decisions D1–D9, PD-03/04 (M1) and TP-1–TP-6 recorded verbatim in a new approval record.
 5. A human merges. Merging PR #7 records the design; it does not authorize #4–#6, which need written dispatch.
