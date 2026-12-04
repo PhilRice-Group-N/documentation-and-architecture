@@ -1,7 +1,8 @@
 # Supabase Integration
 
 > **Status: Direction HUMAN-APPROVED (`SB-01`, `SB-02`, `SB-03`, `SB-04`, `SB-07`, `SB-08` in [`011`](../plans/011-platform-and-wg1-approval-record.md) at `0fed6d1`); `SB-05` and `SB-06` pending. All hosted implementation, initialization, role, RLS, Auth, and Storage details remain PROPOSED and NOT authorized.** Under `011` (`APP-01`), WG-1 is confined to local disposable DBs and inactive configuration placeholders only (`§10` hosted steps are subordinate to `011`'s local-only grant; see [`../APPROVALS.md`](../APPROVALS.md)). **Hosted project configuration has not been verified, and nothing has been created, migrated, or uploaded in it.**
-> Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03). Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
+> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+> Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03); M1 principals and TLS reconciled by [`plans/022`](../plans/022-m1-identity-design-reconciliation.md#6-database-principals-privileges-and-rls-gv-c01-final-proposal). Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
 
 ## Plain-English summary
 
@@ -95,11 +96,12 @@ This explains the inconsistencies already recorded in `001`:
 
 **No blueprint requirement is overridden.** ADR-2 could gain a one-line hosting note, "central PostgreSQL may be Supabase-hosted". That would be a blueprint change, so it is listed as a recommendation for the owner and not made here.
 
-### 7.1 Connecting SQLAlchemy to Supabase
-- **Runtime:** psycopg 3 to the **shared pooler in session mode** (port 5432), user `gv_app.<project-ref>`. This works on IPv4 networks, where the direct connection is IPv6-only unless the IPv4 add-on is bought.
+### 7.1 Connecting SQLAlchemy to Supabase (proposed, [`022` §6.5](../plans/022-m1-identity-design-reconciliation.md#65-login-provisioning-and-local-role-lifecycle))
+
+- **Runtime:** psycopg 3 to the **shared pooler in session mode** (port 5432), user `gv_api.<project-ref>` (Supabase: custom roles through the shared pooler use `[ROLE].[PROJECT-REF]`). `gv_api` is a proposed `LOGIN` member of `gv_runtime` ([`022` §6.1](../plans/022-m1-identity-design-reconciliation.md#61-principals), superseding `gv_app` per `022` X-01). This works on IPv4 networks, where the direct connection is IPv6-only unless the IPv4 add-on is bought.
 - **Transaction mode** (port 6543) is not used. If it ever is, psycopg needs `prepare_threshold=None`.
-- **Migrations:** session pooler as `postgres`.
-- `sslmode=require`.
+- **Migrations:** session pooler as `postgres` (migration owner only; never loaded by the application process).
+- `sslmode=verify-full` with `sslrootcert` set to the root certificate downloaded from Database settings (superseding `sslmode=require`, which Supabase notes "encrypts the connection but doesn't verify the server"; Codex [`014`](../plans/014-supabase-and-m1-readiness-audit.md) GV-C06, [`022` X-18](../plans/022-m1-identity-design-reconciliation.md#4-contradiction-register-every-conflicting-passage-has-a-disposition)).
 - The worker's `clock_timestamp()` lease clock and the triggers work unchanged: it is ordinary PostgreSQL.
 
 ## 8. Single Migration History (SB-07)
@@ -121,7 +123,7 @@ This explains the inconsistencies already recorded in `001`:
 6. **Docker PostgreSQL** runs the same major version as the Supabase project, so tests match.
 7. **Seed data** (cultivar list) is an Alembic data migration or an idempotent script in `api-server`, not a pasted SQL file.
 
-The one allowed manual SQL action is setting role passwords (§10, step 4). That is a credential, not schema.
+The one non-Alembic database action is provisioning/rotating the `gv_api` login credential (§10, step 4; [`022` §6.5](../plans/022-m1-identity-design-reconciliation.md#65-login-provisioning-and-local-role-lifecycle)). That is a credential step, not schema.
 
 ## 10. Implementation Order (after approval)
 
@@ -130,10 +132,10 @@ The one allowed manual SQL action is setting role passwords (§10, step 4). That
 | 1 | **Create the Supabase project** and apply the settings in §11 | Project Owner | Yes, now (no code needed) |
 | 2 | **Scaffold `api-server`** (WG-1): FastAPI, config, Alembic empty baseline, health, CI with SQLite + Docker PostgreSQL | AGY + Backend | **Yes**, in parallel with 1; needs no Supabase |
 | 3 | **Environment configuration:** `.env.example` names; real values in each developer's `.env` and CI secrets | Backend + Owner | After 1 (values) and 2 (names) |
-| 4 | **Database roles:** after hosted initialization is authorized, run M0–M1 on Supabase (role `gv_app` is created in M1, see [`../database/migration-strategy.md`](../database/migration-strategy.md)); the owner sets the `gv_app` password once | Backend + Owner | After 2, 3 and owner authorization |
-| 5 | **Develop migrations M1–M3** and test them on Docker PostgreSQL and SQLite (upgrade/downgrade, triggers, revokes) | Backend (+ AGY) | **Yes**, locally; M3 also needs `gv-kernel-v1.0` types |
+| 4 | **Database roles (proposed):** after hosted initialization is authorized, run M0–M1 on Supabase (`gv_runtime` is pre-provisioned by the cluster operator and verified in M1 `0001_identity`, see [`../database/migration-strategy.md`](../database/migration-strategy.md)); the owner then provisions the `gv_api` login with the provisioning script (`022` §6.5) | Backend + Owner | After 2, 3 and owner authorization |
+| 5 | **Develop migrations M1–M3** and test them on Docker PostgreSQL and SQLite (upgrade/downgrade, triggers, revokes) | Backend (+ AGY) | After separate written local dispatch; M3 also needs `gv-kernel-v1.0` types |
 | 6 | **Initialize the Supabase dev database:** `alembic upgrade head` from `main`; drift check | Backend | After 4 and 5 |
-| 7 | **FastAPI connectivity:** pooler session mode as `gv_app`; health check shows database, migration head and bucket | Backend | After 6 |
+| 7 | **FastAPI connectivity:** pooler session mode as `gv_api`; WG-1 health covers the database and migration head. Bucket readiness is deferred (`020` #2) | Backend | After 6 |
 | 8 | **Auth integration:** JWKS verifier, `users` lookup, `bootstrap_admin.py`, `POST /v1/users`; tests use the local test issuer | Backend | Code and tests: **yes**, in parallel with 5; live check after 7 |
 | 9 | **Storage integration:** `SupabaseBlobStore`, upload/verify/stream, GC listing; tests use `LocalFsBlobStore` plus a fake | Backend | Code: **yes**; live check after 7 |
 | 10 | **Frontend integration:** `supabase-js` login with the publishable key, bearer token to FastAPI, generated OpenAPI client | Frontend | Login screen: yes; data screens after the OpenAPI freeze (WG-3) |
@@ -158,7 +160,7 @@ Do these in the Supabase dashboard. **Do not paste any key or password into chat
 | 8 | **First admin user** | Auth → Users → Add user → "Create new user" with your email and a strong password, "Auto confirm" on. Note its **User UID**; the backend will link it with `bootstrap_admin.py`. **Do not** add a role in user metadata, since GrainVision ignores it. |
 | 9 | **Data API** | Settings → Data API: **turn the Data API off** (GrainVision does not use PostgREST or GraphQL). |
 | 10 | **Storage** | Create bucket **`gv-assets`**, **Private**, file size limit **50 MB**, allowed MIME types left empty for now (FastAPI validates content; `OD-07` will set formats). **Add no policies.** |
-| 11 | **Database connection details** | Connect → "Session pooler": note host, port 5432 and the user format `<role>.<project-ref>`. Do **not** create the `gv_app` role yourself; migration M1 creates it, then you set its password (step 4 of §10). |
+| 11 | **Database connection details** | Connect → "Session pooler": note host, port 5432 and the user format `<role>.<project-ref>`. Do **not** create database roles yourself; the cluster operator pre-provisions the `gv_runtime` group before migration M1 (`0001_identity`) verifies it and the provisioning script creates the `gv_api` login, both only after hosted initialization is authorized ([`016` §3.4](../plans/016-corrected-m1-implementation-readiness.md#34-login-provisioning-explicit-not-alembic), [`022` §6.5](../plans/022-m1-identity-design-reconciliation.md#65-login-provisioning-and-local-role-lifecycle)). |
 | 12 | **SQL Editor and Table Editor** | Use them for **reading only**. Any schema change must come from Alembic (`SB-07`). |
 | 13 | **Hand-off** | Give the backend developer, privately (for example a password manager share): project URL, publishable key, secret key, database password. Nothing goes into the repository. |
 

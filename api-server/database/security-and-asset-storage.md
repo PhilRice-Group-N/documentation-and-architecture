@@ -1,7 +1,8 @@
 # Security and Asset Storage
 
 > **Status: PROPOSED — not approved for implementation unless listed as authorized in the README status table. Nothing described here is implemented. The direction (private Supabase Storage, no direct browser access, least-privilege roles) is approved as SB-03 and SB-04; the details below are proposed.**
-> Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/002`](../plans/002-database-schema-plan.md) (revision 3, `8a012f2`) §11.3; [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03) §6–§7. Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
+> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+> Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/002`](../plans/002-database-schema-plan.md) (revision 3, `8a012f2`) §11.3; [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03) §6–§7; database access control reconciled by [`plans/022`](../plans/022-m1-identity-design-reconciliation.md#6-database-principals-privileges-and-rls-gv-c01-final-proposal). Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
 
 Where the bytes live, who may touch the database, and how backups work.
 
@@ -15,17 +16,21 @@ Where the bytes live, who may touch the database, and how backups work.
 - **Limits:** Free plan 1 GB storage and 50 MB per file. Real research imagery requires SB-05 (data rights and plan) first.
 - **Backups:** Supabase database backups do not include Storage objects; the GrainVision backup copies the database first, then the bucket, then re-hashes (below).
 
-## Database access control (PostgreSQL / Supabase)
+## Database access control (PostgreSQL / Supabase — PROPOSED, [`022` §6](../plans/022-m1-identity-design-reconciliation.md#6-database-principals-privileges-and-rls-gv-c01-final-proposal))
 
-| Layer | Control |
+| Layer | Proposed control (`022` §6, M1-D3) |
 |---|---|
-| Supabase Data API (PostgREST/GraphQL) | **Disabled** in project settings (SB-04) |
-| Grants | Migrations `REVOKE ALL` on GrainVision tables from `anon` and `authenticated` |
-| Row Level Security | Enabled on every GrainVision table with **no policies** (deny-all for any non-bypassing role); PostgreSQL only |
-| Runtime role | `gv_app` (created by migration M1 as `NOLOGIN`; password set once by the owner after approval): DML only, `SELECT`/`INSERT` only on append-only tables |
-| Migration role | `postgres`, used only by Alembic |
-| Storage | Private bucket, **no** `storage.objects` policies |
-| SQLite | No roles; triggers plus file permissions |
+| Supabase Data API (PostgREST/GraphQL) | **Required disabled** in project settings (SB-04; pending hosted verification) |
+| Schema `gv` | Dedicated PostgreSQL schema `gv` (never exposed to the Data API); `public` holds `alembic_version` only (`gv_runtime` receives `USAGE ON SCHEMA public` and `SELECT ON public.alembic_version` for health checks, with zero `CREATE` privilege; `022` R-09) |
+| Grants & platform revokes | `gv_runtime` holds `USAGE` on `gv`, `SELECT`/`INSERT` on M1 tables, and column-limited `UPDATE` on `users` (and `account_provisioning` in Package P); `DELETE`/`TRUNCATE` are never granted. Every revision runs `revoke_platform_roles` (`REVOKE ALL` from `PUBLIC`, `anon`, `authenticated`, `service_role`) on `gv`, every `gv` object, and `public.alembic_version`, plus `REVOKE EXECUTE` from `PUBLIC` on `gv` trigger functions (`022` §6.2) |
+| Row Level Security | `ENABLE ROW LEVEL SECURITY` (not `FORCE`d) on every `gv` table, with **explicit permissive `gv_runtime` policies** per allowed operation (`users_rt_select`, `users_rt_insert`, `users_rt_update`; `audit_rt_select`, `audit_rt_insert`; plus `prov_rt_*` in Package P). Runtime never owns objects, so RLS always applies: non-`gv_runtime` roles and unpolicied operations (such as `UPDATE` on `audit_events`) are denied by default while per-user authorization stays in FastAPI (SB-02) |
+| Principals | `gv_runtime` (`NOLOGIN` group role, `NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`, pre-provisioned by the cluster operator before Alembic) + `gv_api` (`LOGIN INHERIT`, `CONNECTION LIMIT 20`, member of `gv_runtime`, provisioned outside Alembic by `scripts/provision_db_login.py`; `gv_api_test_<run>` in tests; `022` §6.1, §6.5) |
+| Migration role | Platform migration owner (`postgres` on Supabase; Compose superuser locally; disposable-DB owner in tests), used **only** by Alembic (`GV_DATABASE_MIGRATION_URL`) and never by the FastAPI runtime (`022` R-08) |
+| Verification | Positive/negative queries connected as the real `gv_api` login, plus catalog assertions over `aclexplode`, `pg_default_acl`, `relrowsecurity`, policy lists, role attributes, and parallel setup/cleanup in two disposable PostgreSQL databases sharing one operator-provisioned role ([`016` §3.6](../plans/016-corrected-m1-implementation-readiness.md#36-verification-cases-postgresql-connected-as-the-real-principals), [`022` §6.6](../plans/022-m1-identity-design-reconciliation.md#66-verification-additions-to-016-36)) |
+| Storage | Private bucket `gv-assets`, **no** `storage.objects` policies |
+| SQLite | No roles; identical immutability/append-only/transition triggers, `recursive_triggers=ON` blocking `INSERT OR REPLACE` (`022` R-10), plus file permissions (`022` §6.3) |
+
+**Supersession note ([`022` X-01](../plans/022-m1-identity-design-reconciliation.md#4-contradiction-register-every-conflicting-passage-has-a-disposition), Codex [`014`](../plans/014-supabase-and-m1-readiness-audit.md) GV-C01):** The earlier proposal ("RLS on with **no policies**" and a single `gv_app NOLOGIN` role enabled by setting a password) is superseded. In PostgreSQL, RLS with zero policies denies the non-owner runtime role as well, and setting a password does not grant `LOGIN`; `022` §6 replaces both with explicit `gv_runtime` policies and the `gv_runtime` (`NOLOGIN`) / `gv_api` (`LOGIN`) split.
 
 Supabase-managed schemas (`auth`, `storage`, `extensions`, …) are never altered by GrainVision migrations.
 

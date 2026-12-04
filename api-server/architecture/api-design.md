@@ -1,7 +1,8 @@
 # API Design and Error Handling
 
-> **Status: MIXED — Full specification PROPOSED (not approved for implementation).** Only the WG-1 local `GET /v1/health` (DB connectivity + Alembic migration health, confirmed sufficient in [`020`](../plans/020-wg1-final-human-approval-record.md) #1) and structured error-envelope foundation (§7.3, §11) are authorized (`011` `APP-01`), independently verified (`019`), and owner-approved (`020`) at `api-server` `d0db14d` (PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1), manual merge pending). Storage readiness checks (`020` #2), core/worker health signals, all other `/v1` routes, and OpenAPI contract additions (`OD-B01`) remain **PROPOSED** (see [`../APPROVALS.md`](../APPROVALS.md)).
-> Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/003`](../plans/003-backend-architecture-plan.md) (revision 3, `8a012f2`) §7, §11, §14.3–14.4; endpoint changes from [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03) §5.4. Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
+> **Status: MIXED — Full specification PROPOSED (not approved for implementation).** Only the WG-1 local `GET /v1/health` (DB connectivity + Alembic migration health, confirmed sufficient in [`020`](../plans/020-wg1-final-human-approval-record.md) #1) and structured error-envelope foundation (§7.3, §11) are authorized (`011` `APP-01`), independently verified (`019`), and owner-approved (`020`) at `api-server` `d0db14d` (PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1), merged to `main` at `a79432e`). Storage readiness checks (`020` #2), core/worker health signals, all other `/v1` routes, and OpenAPI contract additions (`OD-B01`) remain **PROPOSED** (see [`../APPROVALS.md`](../APPROVALS.md)).
+> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+> Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/003`](../plans/003-backend-architecture-plan.md) (revision 3, `8a012f2`) §7, §11, §14.3–14.4; endpoint changes from [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03) §5.4; M1 identity contract reconciled by [`plans/022`](../plans/022-m1-identity-design-reconciliation.md#11-frontend-identity-contract-gv-c04-proposed-for-m1-d6). Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
 
 Every `/v1` route: the canonical ones from the blueprint, the proposed additions (kept separate), examples, and the error envelope. Login and logout are **not** API routes any more: the dashboard uses Supabase Auth directly and sends the token to FastAPI.
 
@@ -87,8 +88,11 @@ Every `/v1` route: the canonical ones from the blueprint, the proposed additions
 | Method & route | Purpose | Auth | Gate | Why it is needed |
 |---|---|---|---|---|
 | `GET /v1/health` | Liveness/readiness: DB reachable, migration head, blob store writable, core version, worker heartbeat age | none (no secrets in body) | 0 | Deployment and QA |
-| `GET /v1/auth/me` | Current user and role (login/logout happen in Supabase Auth, SB-02) | user | 1 | The dashboard needs the application role |
-| `POST /v1/users`, `PATCH /v1/users/{id}` | Admin-managed accounts and roles; `POST` also creates the Supabase Auth user server-side | admin | 1 | Roles must never be client-assigned (predecessor P-07); public sign-up is off |
+| `GET /v1/auth/me` | Current application user (`Me`: `id`, `display_name`, `role`, `is_active`); login/logout removed (`022` X-09, handled by Supabase Auth) | any active user (incl. evaluator) | 1 (M1, proposed, M1-D6) | Dashboard derives display role from `users` (`022` §11.2) |
+| `GET /v1/users` | Cursor-paginated user directory (`?after=<cursor>&limit=<1–1000>&role=<role>&is_active=<bool>` → `UserPage`) | admin | 1 (M1, proposed, M1-D6) | Admin user management (`022` §11.2) |
+| `GET /v1/users/{user_id}` | Single user detail (`User`, incl. `version`) | admin | 1 (M1, proposed, M1-D6) | Admin inspection and optimistic concurrency (`022` §11.2) |
+| `POST /v1/users` | Admin account creation: Package L links verified provider UID (`LinkUserRequest` → `201`/`200 UserCreated`); Package P provisions + links (`CreateUserRequest` with body `idempotency_key` → `201`/`200`/`202 ProvisioningPending`) | admin | 1 (M1, proposed, M1-D4–D6) | Roles never client-assigned (predecessor P-07); public sign-up off (`022` §8, §11.2) |
+| `PATCH /v1/users/{user_id}` | Update `display_name`, `role`, or `is_active` with required `expected_version` (`UpdateUserRequest` → `200 User`) | admin | 1 (M1, proposed, M1-D6) | Lifecycle, deactivation, and last-admin guard (`022` §9, §11.2) |
 | `POST /v1/samples`, `GET /v1/samples`, `GET /v1/samples/{id}` | Register and browse physical samples | admin, researcher, operator | 1 | `POST /v1/sessions` needs an existing `sample_id`; frontend `GV-WEB-01` creates samples |
 | `GET /v1/cultivars`, `POST /v1/cultivars` | Cultivar reference data | read: staff; write: admin, researcher | 1 | `samples.cultivar_id` |
 | `GET /v1/sessions/{id}`, `GET /v1/image-pairs/{id}` | Session and pair detail (incl. QC) | staff | 1 | Inspector and run list |
@@ -113,10 +117,12 @@ Every `/v1` route: the canonical ones from the blueprint, the proposed additions
 
 ### 7.4 Illustrative examples (synthetic)
 
+*(Supersession note: earlier `Cookie: gv_session` example superseded — bearer tokens only under SB-02; [`022` X-08](../plans/022-m1-identity-design-reconciliation.md#4-contradiction-register-every-conflicting-passage-has-a-disposition).)*
+
 ```http
 POST /v1/runs HTTP/1.1
 Content-Type: application/json
-Cookie: gv_session=<opaque-token-placeholder>
+Authorization: Bearer <synthetic-access-token>
 
 {
   "idempotency_key": "runreq_syn_0001",
@@ -144,6 +150,10 @@ Cookie: gv_session=<opaque-token-placeholder>
 }
 ```
 
+### 7.5 Identity contract (M1, proposed)
+
+The proposed M1 human-identity surface (`GET /v1/auth/me` and admin `/v1/users*`, DTOs, error catalogue, CORS headers, and server-generated `X-Request-ID` audit correlation; **PROPOSED**, not frozen, pending `M1-D4`–`M1-D6` and FE/QA review) is specified in [`022` §11](../plans/022-m1-identity-design-reconciliation.md#11-frontend-identity-contract-gv-c04-proposed-for-m1-d6) with provisional JSON fixtures and OpenAPI compatibility notes in [`../../shared/contracts/m1-identity/`](../../shared/contracts/m1-identity/README.md).
+
 ## 11. Error Handling
 
 Envelope (aligned with the contracts page's `409` example):
@@ -152,16 +162,19 @@ Envelope (aligned with the contracts page's `409` example):
 {"error": "<machine_code>", "message": "<safe human text>", "request_id": "<id>", "details": {}}
 ```
 
-| HTTP | Typical codes |
+| HTTP | Typical codes (M1 additions marked **proposed**, [`022` §11.4](../plans/022-m1-identity-design-reconciliation.md#114-error-catalogue-m1-additions-in-bold)) |
 |---|---|
 | `400` | `unreadable_image`, `invalid_rle` |
-| `401` | `not_authenticated` (missing, invalid or expired token), `invalid_device_credentials` |
-| `403` | `forbidden` (no detail about what exists); `account_not_provisioned` (valid Supabase token, no active `users` row) |
+| `401` | `not_authenticated` (`details: {reason}` ∈ `missing`, `malformed`, `expired`, `invalid`; `WWW-Authenticate: Bearer`), `invalid_device_credentials` |
+| `403` | `forbidden` (`details: {}`, zero disclosure); `account_not_provisioned` (valid Supabase token, **no `users` row**; corrected per `022` X-17); **`account_inactive`** (**proposed M1**: `users` row has `is_active = false`) |
 | `404` | `not_found` |
-| `409` | `idempotency_key_reuse`, `idempotency_digest_conflict`, `immutable_record`, `cultivar_mismatch` |
+| `409` | `idempotency_key_reuse` (also Package P proposed), `idempotency_digest_conflict`, `immutable_record`, `cultivar_mismatch`; **proposed M1:** `version_conflict` (`{expected_version, current_version}`), `last_admin` (`{}`), `account_already_exists` (`{user_id}`), `provisioning_in_progress` (Package P, `{operation_id}`), `auth_identity_exists_unlinked`, `provisioning_needs_attention`, `provisioning_abandoned` (P, `{operation_id}`) |
 | `413` / `415` | `payload_too_large`, `unsupported_media_type` |
-| `422` | Pydantic validation; `asset_hash_mismatch`; `missing_dependency` |
-| `503` | `database_unavailable`, `blob_store_unavailable`, `auth_keys_unavailable` (JWKS cannot be fetched and no fresh cached keys) |
+| `422` | `validation_error` (Pydantic validation); `asset_hash_mismatch`; `missing_dependency`; **proposed M1:** `identity_verification_failed` (Package L, `{reason}`), `provisioning_rejected` (Package P, `{operation_id}`) |
+| `503` | `database_unavailable`, `blob_store_unavailable`, `auth_keys_unavailable` (`Retry-After: 30`; JWKS unreachable and no usable cached keys within stale grace, `022` §10), **`auth_provider_unavailable`** (**proposed M1**: `Retry-After`, Supabase Auth admin unreachable) |
+
+- **`202` pending provisioning (Package P only, proposed):** `202` returns the `ProvisioningPending` success body `{operation_id, state, pending_reason, retry_after_seconds}` (`state ∈ {requested, auth_created}`, corresponding to `016`'s `provisioning_pending` outcome) with `Retry-After`, not an error envelope ([`022` §8.3](../plans/022-m1-identity-design-reconciliation.md#83-package-p--fenced-provisioning-and-first-sign-in), [`§11.4`](../plans/022-m1-identity-design-reconciliation.md#114-error-catalogue-m1-additions-in-bold)).
+- **Validation safety (proposed):** The 422 item retains the containing schema location for an extra field. The malformed JSON exception has a fixed message and body location. For valid JSON, authenticate and authorize before schema validation and lookup. [Plan 022 §11](../plans/022-m1-identity-design-reconciliation.md#112-routes). [Backend PR #27](https://github.com/PhilRice-Group-N/api-server/pull/27) remains pending re-review.
 
 Job failures are reported in `GET /v1/runs/{run_id}` (`job_status = "failed"`, `last_error_class`, sanitized `last_error`), not as HTTP errors. Error messages never include file-system paths, SQL or secrets.
 
