@@ -176,6 +176,8 @@ Envelope (aligned with the contracts page's `409` example):
 - **`202` pending provisioning (Package P only, proposed):** `202` returns the `ProvisioningPending` success body `{operation_id, state, pending_reason, retry_after_seconds}` (`state ∈ {requested, auth_created}`, corresponding to `016`'s `provisioning_pending` outcome) with `Retry-After`, not an error envelope ([`022` §8.3](../plans/022-m1-identity-design-reconciliation.md#83-package-p--fenced-provisioning-and-first-sign-in), [`§11.4`](../plans/022-m1-identity-design-reconciliation.md#114-error-catalogue-m1-additions-in-bold)).
 - **Validation safety (proposed):** The 422 item retains the containing schema location for an extra field. The malformed JSON exception has a fixed message and body location. For valid JSON, authenticate and authorize before schema validation and lookup. [Plan 022 §11](../plans/022-m1-identity-design-reconciliation.md#112-routes). [Backend PR #27](https://github.com/PhilRice-Group-N/api-server/pull/27) remains pending re-review.
 
+Implemented request-validation 422 items expose `type`, `loc`, and `msg`. A top-level `extra_forbidden` item has `loc: ["body"]`. Nested errors retain their containing model location. Custom validators must use static or schema-derived messages without interpolating submitted values. [Verified scope and remaining diagnostic limits](../updates/003-gv-a04-diagnostic-closure.md#known-limitations)
+
 Job failures are reported in `GET /v1/runs/{run_id}` (`job_status = "failed"`, `last_error_class`, sanitized `last_error`), not as HTTP errors. Error messages never include file-system paths, SQL or secrets.
 
 ### 14.3 Sample creation and image acquisition (planned)
