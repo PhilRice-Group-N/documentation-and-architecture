@@ -1,7 +1,8 @@
 # Migration Strategy
 
-> **Status: MIXED — Full strategy PROPOSED.** `SB-07` (Alembic-only authority) is human-approved and only **M0 (empty local baseline `0000_baseline`)** is authorized (`011` `APP-01`), independently verified (`019`), and owner-approved (`020`) against a **disposable local database** at `api-server` `d0db14d` (PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1), manual merge pending; creates `alembic_version` only with zero domain tables). **M1–M6 domain migrations, hosted Supabase migrations, and database roles are NOT authorized** (see [`../APPROVALS.md`](../APPROVALS.md)).
-> Sources: [`plans/002`](../plans/002-database-schema-plan.md) (revision 3, `8a012f2`) §16, [`plans/009`](../plans/009-backend-implementation-readiness.md) §3, [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03) §8–§9. Table counts below are recalculated after the Supabase Auth change (`user_sessions` removed).
+> **Status: MIXED — Full strategy PROPOSED.** `SB-07` (Alembic-only authority) is human-approved and only **M0 (empty local baseline `0000_baseline`)** is authorized (`011` `APP-01`), independently verified (`019`), and owner-approved (`020`) against a **disposable local database** at `api-server` `d0db14d` (PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1), merged to `main` at `a79432e`; creates `alembic_version` only with zero domain tables). **M1–M6 domain migrations, hosted Supabase migrations, and database roles are NOT authorized** (see [`../APPROVALS.md`](../APPROVALS.md)).
+> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+> Sources: [`plans/002`](../plans/002-database-schema-plan.md) (revision 3, `8a012f2`) §16, [`plans/009`](../plans/009-backend-implementation-readiness.md) §3, [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03) §8–§9; M1 reconciled by [`plans/022`](../plans/022-m1-identity-design-reconciliation.md#64-upgrade-and-downgrade). Table counts below are recalculated after the Supabase Auth change (`user_sessions` removed) and M1 Package L/P reconciliation (`022` §7.5).
 
 ## Plain-English summary
 
@@ -11,7 +12,7 @@ The schema is built in small numbered steps. Each step only references tables fr
 
 1. Alembic in `api-server` is the only way GrainVision tables change, on every database (SQLite, Docker PostgreSQL, Supabase).
 2. Forbidden: DDL in the Supabase SQL Editor, schema edits in the Table Editor, Supabase CLI migrations, a hand-kept `schema.sql`. A generated, read-only schema dump labelled with its Alembic revision may be published.
-3. Alembic's `include_object` filter ignores Supabase-managed schemas; no FK into them.
+3. PostgreSQL enables `include_schemas` and allowlists owned `gv` before reflection. SQLite compares schema-free metadata against main. Both exclude version/internal tables and compare only application objects in scope. See [022 §6.4](../plans/022-m1-identity-design-reconciliation.md#64-upgrade-and-downgrade) for no-diff and injected-drift checks.
 4. On the shared Supabase database, only the Backend Developer runs `alembic upgrade head`, from `main`, after CI passes. Feature-branch migrations run only on local Docker PostgreSQL. A merged migration is never edited; fixes are new revisions.
 5. After every shared upgrade: `alembic check` plus a schema-dump comparison; any difference is a defect.
 6. Each revision is tested `upgrade`/`downgrade` on empty and populated SQLite (foreign keys on) and PostgreSQL, and the trigger/index catalog is compared with an expected list.
@@ -22,21 +23,23 @@ The schema is built in small numbered steps. Each step only references tables fr
 
 | Step | Proposed Alembic revision | Tables (count) | Also creates | Needs approval of | Status |
 |---|---|---|---|---|---|
-| **M0** | `0000_baseline` | none (0) | Alembic version table only. Role `gv_app` and revoke/RLS defaults are **added in M1**, not M0, because creating roles on the hosted project is not yet authorized | Category A (`plans/008` §3) | **Authorized for WG-1 (local only)** |
-| **M1** | `0001_identity` | `users`, `audit_events` (2) | PostgreSQL: role `gv_app NOLOGIN`, grants, `REVOKE` from `anon`/`authenticated`, RLS on; append-only trigger on `audit_events` | Table design approval; SB-02 (approved) | Proposed |
+| **M0** | `0000_baseline` | none (0) | Alembic version table only | Category A (`plans/008` §3) | **Authorized for WG-1 (local only)** |
+| **M1** | `0001_identity` | 2 (`users`, `audit_events`) or 3 (+ `account_provisioning` if D4 selects P) | [022 §6.4](../plans/022-m1-identity-design-reconciliation.md#64-upgrade-and-downgrade): verify pre-provisioned `gv_runtime`, create `gv`, grant target-database ACL/RLS and health read, add triggers on both engines. Cluster operator provisions roles outside Alembic | M1-D1–D9 | Proposed |
 | **M2** | `0002_capture` | `devices`, `cultivars`, `samples`, `assets`, `capture_sessions`, `image_pairs` (6) | Append-only/transition triggers; revoke + RLS | PD-03, OD-08, OD-15 (PCH-15/16) | Proposed |
 | **M3** | `0003_analysis` | `calibration_profiles`, `model_artifacts`, `job_queue`, `job_attempts`, `analysis_runs`, `predicted_instances`, `kernel_measurements`, `run_seals` (8) | Scientific `CHECK`s, seal triggers, lease columns | OD-03, OD-04, OD-05, OD-14, OD-15 (PCH-13/14); `gv-kernel-v1.0` frozen (`GV-ARCH-02`) | Proposed |
 | **M4** | `0004_device_sync` | `device_credentials`, `sync_inbox`, `sync_conflicts` (3) | Triggers; revoke + RLS | OD-16, OD-17 | Proposed |
 | M5 | `0101_evaluation` | `evaluators`, `evaluator_assignments`, `reference_kernels`, `evaluator_submissions`, `adjudications`, `adjudication_inputs`, `instance_reference_matches` (7) | Blinding-related constraints | OD-09, OD-18, OD-B05 (adviser) | Proposed, Gate 3A |
 | M6 | `0102_benchmarks` | `dataset_versions`, `evaluation_reports`, `evaluation_metrics` (3) | — | Report format from `ai-model` | Proposed, Gate 3A |
 
-**Totals:** Gate 1 = 2 + 6 + 8 + 3 = **19 tables**; Gate 3A = 7 + 3 = **10 tables**; overall **29** proposed tables. The 30 in revision 3 included `user_sessions`.
+**Totals (proposed, [`022` §7.5](../plans/022-m1-identity-design-reconciliation.md#75-table-counts)):** Gate 1 = **19** (Package L) or **20** (Package P); Gate 3A = **10**; overall **29** or **30**.
 
-**Change from `plans/010` §9:** `010` placed role `gv_app` in M0. This specification moves it to M1 so that M0 stays a truly empty baseline that WG-1 can build without creating cloud roles (owner instruction 2026-12-03: "Do not create cloud database roles without explicit authorization").
+**Supersession note.** The former `gv_app` role is replaced by pre-provisioned `gv_runtime` and separate `gv_api` login. [022 §6.4](../plans/022-m1-identity-design-reconciliation.md#64-upgrade-and-downgrade).
+
+**Downgrade and cluster-role rule (proposed).** Remove application M1 objects and revoke grants introduced in the target database. Retain cluster roles and inherited platform defaults. Per-run login/database cleanup is isolated. A cluster operator may remove the group only during quiescent maintenance after cluster-wide dependency checks. [022 §6.4](../plans/022-m1-identity-design-reconciliation.md#64-upgrade-and-downgrade).
 
 ```mermaid
 flowchart LR
-    M0["M0 baseline\n(no tables)"] --> M1["M1 identity\nusers, audit_events\n+ gv_app role, RLS, revokes"]
+    M0["M0 baseline\n(no tables)"] --> M1["M1 identity (proposed)\n2 or 3 tables in schema gv\n+ gv_runtime role, RLS policies, revokes"]
     M1 --> M2["M2 capture\n6 tables"]
     M2 --> M3["M3 analysis\n8 tables"]
     M2 --> M4["M4 device and sync\n3 tables"]
@@ -56,9 +59,10 @@ flowchart LR
 | Complete Gate 1 MVP | M0–M4 | Plus device auth, edge sync and quarantine, frontend integration, recovery evidence | Gate 1 |
 | Research extensions | M5–M6 | Blinded evaluation, adjudication, agreement, benchmarks | Gate 3A |
 
-## Applying to the hosted Supabase project (future, not authorized)
+## Applying to the hosted Supabase project (future, not authorized; proposed [`022` §12](../plans/022-m1-identity-design-reconciliation.md#12-m1-dispatch-candidate-and-hosted-path-gv-c06))
 
-1. Owner authorizes hosted initialization in writing.
-2. Backend Developer runs the approved revisions from `main` through the **session pooler** as `postgres`.
-3. Owner sets the `gv_app` password once (credential, not schema) after M1.
-4. Drift check; result recorded in [`../updates/`](../updates/README.md).
+1. Separate written owner authorization for the exact hosted deployment operation (not part of M1).
+2. Confirm hosted dashboard prerequisites: Data API off, public sign-up and anonymous sign-in off, and asymmetric JWT signing key active.
+3. Connect via the **session pooler** (port 5432) using `sslmode=verify-full` + Supabase root certificate; verify the operator has pre-provisioned `gv_runtime`, then run approved Alembic revisions from `main` as the platform migration owner (`postgres`).
+4. Provision the `gv_api.<project-ref>` `LOGIN` role (`IN ROLE gv_runtime`) via `scripts/provision_db_login.py --hosted --authorization-ref <ref>` (password stored directly in the secret store, never in argv, env echo, or logs).
+5. Run `alembic check` + schema-dump drift check and capture sanitized hosted verification evidence (`014` items 1–4: catalog owners, effective ACLs via `aclexplode`, default privileges, RLS/policies, role attributes, issuer/JWKS smoke test, and synthetic append-only audit smoke test) in [`../updates/`](../updates/README.md).

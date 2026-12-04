@@ -1,9 +1,10 @@
 # Entity Relationship Diagrams
 
 > **Status: PROPOSED — not approved for implementation unless listed as authorized in the README status table. Nothing described here is implemented.**
-> Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/002`](../plans/002-database-schema-plan.md) (revision 3, `8a012f2`) §13, with `user_sessions` removed per [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03). Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
+> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
+> Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/002`](../plans/002-database-schema-plan.md) (revision 3, `8a012f2`) §13, with `user_sessions` removed per [`plans/010`](../plans/010-supabase-integration-plan.md) (`ee34107`; SB-01–04, 07, 08 approved 2026-12-03); M1 identity ERD added per [`plans/022`](../plans/022-m1-identity-design-reconciliation.md#74-erd-m1). Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
 
-Two diagrams: a small one for the Gate 1 software MVP and the complete proposed logical schema. Diagram ends are logical; [`data-dictionary.md`](data-dictionary.md) is authoritative for nullability. None of these tables is implemented.
+Three diagrams: a small one for the Gate 1 software MVP, the complete proposed logical schema, and the M1 identity slice (`022` §7.4). Diagram ends are logical; [`data-dictionary.md`](data-dictionary.md) is authoritative for nullability. None of these tables is implemented.
 
 ## 13. Entity Relationship Diagrams
 
@@ -129,3 +130,64 @@ Not drawn: `audit_events` (no foreign keys by design; it references entities by 
 | Evaluator → assignments → submissions | 1 to many | Submissions are immutable; adjudications are versioned. |
 | Device → sync inbox / conflicts | 1 to many | Receipts and quarantine. |
 | Dataset version → reports → metrics | 1 to many | Benchmarks for `/v1/benchmarks`. |
+
+### M1 identity (proposed, `022` §7.4)
+
+Proposed M1 slice ([`022` §7.4](../plans/022-m1-identity-design-reconciliation.md#74-erd-m1); not approved, not implementation-authorized). M2–M6 diagrams above are unchanged.
+
+```mermaid
+erDiagram
+    USERS ||--o{ USERS : "created_by_user_id (admin-created rows)"
+    USERS ||--o{ USERS : "deactivated_by_user_id"
+    USERS ||--o{ ACCOUNT_PROVISIONING : "requested_by_user_id (Package P only)"
+    USERS |o--o| ACCOUNT_PROVISIONING : "user_id set at completion (Package P only)"
+    USERS {
+        uuid id PK
+        uuid auth_user_id UK "Supabase sub, immutable"
+        text display_name
+        text role "admin|researcher|operator|evaluator"
+        bool is_active
+        text creation_source "bootstrap|admin|recovery"
+        smallint bootstrap_slot UK "1 or null"
+        uuid created_by_user_id FK
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deactivated_at
+        uuid deactivated_by_user_id FK
+        int version
+    }
+    AUDIT_EVENTS {
+        uuid id PK
+        timestamptz occurred_at
+        text actor_type "user|device|system"
+        uuid actor_id "no FK (polymorphic)"
+        text action
+        text entity_type
+        text entity_id
+        text outcome "success|denied|error"
+        text request_id "server-generated"
+        json detail_json
+    }
+    ACCOUNT_PROVISIONING {
+        uuid id PK "operation_id"
+        uuid requested_by_user_id FK
+        uuid idempotency_key
+        text request_sha256
+        text email_normalized
+        text display_name
+        text requested_role
+        text state
+        uuid auth_user_id
+        uuid user_id FK
+        int attempt_count
+        text last_error_class
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz completed_at
+        int version
+        timestamptz lease_expires_at
+        boolean create_dispatched
+    }
+```
+
+**Text equivalent.** `users` references itself twice (creator, deactivator). `audit_events` has no foreign keys: it names its actor and entity by type and ID. `account_provisioning` exists only in Package P (if M1-D4 is approved); it references the requesting admin and, the linked user or the conflicting existing user.

@@ -1,6 +1,7 @@
 # Backend Structure and Request Flow
 
-> **Status: MIXED — Full specification PROPOSED (not approved for implementation).** Only the WG-1 local scaffold subset of §§5.1–5.4 (minimal `app/{config,errors,main,db,routers/v1,schemas,services}` skeleton and static import boundaries) is authorized (`011` `APP-01`), independently verified (`019`), and owner-approved (`020`) at `api-server` `d0db14d` (PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1), manual merge pending). Later packages (`repositories`, `models`, `storage`, `core_adapter`, `security`, `workers`, `integrations`), the storage interface (`020` #2), and the `db_now_ms()` lease clock helper (`020` #3) remain **PROPOSED** and explicitly deferred (see [`../APPROVALS.md`](../APPROVALS.md)).
+> **Status: MIXED — Full specification PROPOSED (not approved for implementation).** Only the WG-1 local scaffold subset of §§5.1–5.4 (minimal `app/{config,errors,main,db,routers/v1,schemas,services}` skeleton and static import boundaries) is authorized (`011` `APP-01`), independently verified (`019`), and owner-approved (`020`) at `api-server` `d0db14d` (PR [`#1`](https://github.com/PhilRice-Group-N/api-server/pull/1), merged to `main` at `a79432e`). Later packages (`repositories`, `models`, `storage`, `core_adapter`, `security`, `workers`, `integrations`), the storage interface (`020` #2), and the `db_now_ms()` lease clock helper (`020` #3) remain **PROPOSED** and explicitly deferred (see [`../APPROVALS.md`](../APPROVALS.md)).
+> **M1 identity: PROPOSED** — see [`022`](../plans/022-m1-identity-design-reconciliation.md) (reconciles [`016`](../plans/016-corrected-m1-implementation-readiness.md)); not approved, not implementation-authorized.
 > Consolidated specification. Section numbers inside copied sections are kept from the source plan, so a reference such as "§8.2" or "Section 10.3" points to that plan section (and usually to the same heading below). Sources: [`plans/003`](../plans/003-backend-architecture-plan.md) (revision 3, `8a012f2`) §5, §14.2. Where this file and a plan disagree, this file reflects the latest proposal; if you find a conflict, stop and report it (see [`README.md`](README.md)).
 
 How the Python project is laid out, which module may import which, and where each transaction begins and ends.
@@ -73,6 +74,8 @@ api-server/
 | `repositories` | `models`, `db`, `sqlalchemy` | `services`, `routers`, `fastapi`, `core_adapter` |
 | `core_adapter` | `grainvision_core.*`, `models`, `storage` | `fastapi`, `routers`, `services` |
 | `workers` | `services`, `repositories`, `core_adapter`, `db`, `storage` | `fastapi`, `routers` |
+| `security` *(proposed, M1; [`022` R-05, R-07](../plans/022-m1-identity-design-reconciliation.md#3-implementation-reality-at-a79432e-amendments-to-016))* | `schemas`, `services`, `errors`, `integrations`, `jwt` (PyJWT allowed only under `app/security/`) | `sqlalchemy`, `app.db`, `app.repositories`, `app.models` |
+| `integrations` *(proposed, M1; [`022` R-05, R-07](../plans/022-m1-identity-design-reconciliation.md#3-implementation-reality-at-a79432e-amendments-to-016))* | `httpx` (REST adapter; `supabase` SDK stays banned) | `fastapi`, `starlette`, `app.routers`, `app.services`, `app.db`, `app.repositories`, `app.models` |
 
 ### 5.4 Minimum initial structure and evolution
 
