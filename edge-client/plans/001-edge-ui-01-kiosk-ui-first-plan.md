@@ -32,7 +32,7 @@
 **Strengths:** a clear screen flow (reflected in the Figma PDF), hash routing that works from any static server, hooks split by concern, locally bundled Poppins, a capture lock and component tests.
 
 **Limitations:**
-- **Weight.** The bundled Chromium and Node runtime are too heavy for a Raspberry Pi 3.
+- **Weight.** Electron ships its own Chromium and Node runtime alongside the app. Its memory and startup cost on a Raspberry Pi 3 has not been measured; Electron is excluded by ADR-1 regardless of that result.
 - **Secret exposure.** The preload bridge passes the device secret and the dataset-service API key to the renderer.
 - **Over-broad IPC.** The file-delete and open-URL channels accept any argument.
 - **Config in version control.** An environment file with device configuration is tracked in git.
@@ -107,12 +107,12 @@ Screens call only the `EdgeServices` interface. A later phase replaces the mock 
 
 ## Runtime Alternatives (deferred evaluation)
 
-These are qualitative expectations only. **Nothing here has been measured on GrainVision hardware.**
+These are **hypotheses for the deferred Raspberry Pi 3 benchmark**, not findings. Nothing here has been measured on GrainVision hardware. System Chromium remains the baseline under ADR-1 Amendment A1 until measurements exist.
 
 | Criterion | Chromium `--kiosk` (baseline) | Tauri 2 (WebKitGTK) | WPE WebKit + Cog |
 |---|---|---|---|
-| Memory and CPU | Highest of the three | Lower | Lowest; built for embedded use |
-| Pi availability | Packaged with Raspberry Pi OS | Needs a Rust build for ARM | Distribution packages, often older |
+| Memory and CPU (hypothesis, to be measured) | To be measured (baseline) | To be measured | To be measured; WPE is designed for embedded devices |
+| Pi availability | Packaged with Raspberry Pi OS | Needs a Rust build for ARM | Distribution packages; version on Raspberry Pi OS to be confirmed |
 | Web platform | Current | Depends on the WebKitGTK version (Tailwind CSS 4 needs a recent engine) | Same as Tauri |
 | Deployment and maintenance | Lowest; matches `ADR-1` | Adds Rust and a second application shell | Adds compositor and backend tuning |
 | Fit with the Python edge service | Loads the same local URL | Duplicates the daemon's shell role | Loads the same local URL |
