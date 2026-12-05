@@ -163,6 +163,8 @@ only reviewed login members with inheritance enabled and no admin option.
 
 > **Owner amendment (2026-12-05, Supabase compatibility, [api-server#8](https://github.com/PhilRice-Group-N/api-server/issues/8)).** On PostgreSQL 16+, a `NOSUPERUSER CREATEROLE` creator automatically gets an admin membership in the role it creates. The verifier also allows exactly that one membership. Its member must be the migrating owner (`current_user`), its grantor must be the bootstrap superuser (OID 10), and it must have `ADMIN = TRUE`, `INHERIT = FALSE` and `SET = FALSE`. Every other admin membership is still rejected. The `gv_api` login policy is unchanged. This was verified on the hosted project: member `postgres`, grantor `supabase_admin` (OID 10).
 
+> **Owner amendment (2026-12-05, login provisioning).** As a non-superuser, the operator may be refused `SET LOCAL` on some logging parameters (Supabase: `log_min_duration_sample`, `log_transaction_sample_rate`). Each `SET LOCAL` runs in its own savepoint. A permission-denied attempt rolls back only that savepoint. Before any password-bearing SQL, in the same transaction, all five logging parameters must already have their safe values, or provisioning refuses. No privileges are granted.
+
 Each migration verifies the role and fails closed on absence or mismatch.
 Migrations grant and revoke only target-database privileges. The operator
 controls login creation and rotation separately from grant ownership. A
