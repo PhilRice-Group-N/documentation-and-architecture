@@ -1,5 +1,7 @@
 # M1 identity finalization record
 
+> **Disputed (2026-12-05).** The frontend teammate disputes the agreement recorded in §4. A private-message report is not GitHub approval evidence. §4's agreement, GV-D12's "resolved" status in §3 and §7, §11 item 2 and the "final" D6 route freeze are **not in force** and need reconciliation under [ADR-007](../../shared/decisions/ADR-007-frontend-backend-alignment.md) (proposed). The text below is kept unchanged as the historical record.
+
 > **Proposed. No owner decision, frontend agreement or QA agreement is recorded here.**
 > This record closes the technical loose ends from
 > [targeted review 6173432869](https://github.com/PhilRice-Group-N/documentation-and-architecture/pull/7#pullrequestreview-6173432869).

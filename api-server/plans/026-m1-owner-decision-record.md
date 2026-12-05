@@ -1,5 +1,7 @@
 # 026 — M1 identity owner decision record
 
+> **Disputed (2026-12-05).** Q-FE-1 to Q-FE-3 were recorded without frontend approval on GitHub and are disputed by the frontend teammate. They now count as proposals and are under reconciliation in [ADR-007](../../shared/decisions/ADR-007-frontend-backend-alignment.md) (proposed). D4–D6 are reopened only as far as ADR-007 §3 requires. All other decisions are unchanged. The text below is kept unchanged as the historical record.
+
 ## Metadata
 
 | Field | Value |
