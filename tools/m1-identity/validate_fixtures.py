@@ -117,8 +117,10 @@ for key, fixture in fixtures.items():
         assert re.fullmatch(r"req_[0-9a-f]{32}", request_id) and request_id not in request_ids
         request_ids.add(request_id)
         serialized = json.dumps(response)
-        assert not re.search(r'["](auth_user_id|email|creation_source|bootstrap_slot|deactivated_by_user_id)["]\s*:', serialized)
-        assert not re.search(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}', serialized)
+        # 022 §11.3 exception (ADR7-3): only a 200 pending-account page carries auth_user_id and email.
+        pending_page = url.path == "/v1/pending-accounts" and response["status"] == 200
+        assert pending_page or not re.search(r'["](auth_user_id|email|creation_source|bootstrap_slot|deactivated_by_user_id)["]\s*:', serialized)
+        assert pending_page or not re.search(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}', serialized)
         assert not re.search(r'eyJ[\w-]+\.[\w-]+\.[\w-]+', json.dumps(fixture))
         token = request["headers"].get("Authorization")
         if token is not None:
@@ -196,6 +198,13 @@ for key, fixture in fixtures.items():
                     assert headers["Location"] == f"/v1/users/{payload['user']['id']}"
         elif route == "/v1/auth/me":
             verify(obj(dict(me, is_active={"const":True})), payload)
+        elif route == "/v1/pending-accounts":
+            pending = obj(dict(auth_user_id=uuid, email=email, provider={"enum":["email","google"]}, created_at=stamp))
+            verify(obj(dict(items=arr(pending), next_after=maybe({"type":"string","pattern":"^[A-Za-z0-9_-]+$"}))), payload)
+            assert headers["Cache-Control"] == "no-store"
+            assert 1 <= len(payload["items"]) <= int(parse_qs(url.query)["limit"][0]) <= 100
+            order = [(item["created_at"],item["auth_user_id"]) for item in payload["items"]]
+            assert order == sorted(set(order))
         elif route == "/v1/users":
             verify(obj(dict(items=arr(user), next_after=maybe({"type":"string","pattern":"^[A-Za-z0-9_-]+$"}))), payload)
             params = parse_qs(url.query)
@@ -208,7 +217,7 @@ for key, fixture in fixtures.items():
         raise AssertionError(f"{key}: {error}") from error
 assert set(codes) == observed
 assert set(routes) == {("GET","/v1/auth/me"), ("GET","/v1/users"), ("POST","/v1/users"),
-                       ("GET","/v1/users/{id}"), ("PATCH","/v1/users/{id}")}
+                       ("GET","/v1/users/{id}"), ("PATCH","/v1/users/{id}"), ("GET","/v1/pending-accounts")}
 for created, replay in [("L-201","L-200-replay"), ("P-201","P-200-replay-completed"),
                         ("P-202-pending","P-202-replay-pending")]:
     first, second = (fixtures[f"users-create-{suffix}"] for suffix in (created,replay))

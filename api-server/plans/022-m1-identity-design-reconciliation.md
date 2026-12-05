@@ -374,6 +374,7 @@ Rejected combinations: server-side creation **without** a durable table (reopens
 - Access is granted **only** by an active `users` row with `auth_user_id = sub`. Nothing else (no provider metadata, no provisioning state) grants access.
 - The provider identity is verified with `AuthAdminPort.get_user(uid)` using the server-only secret key: it exists, `email_confirmed = true`, not banned, not deleted, not anonymous.
 - Public sign-up stays disabled in project settings. Role metadata on the provider is ignored.
+- *Owner supersession, 2026-12-05 ([ADR-007](../../shared/decisions/ADR-007-frontend-backend-alignment.md) §2):* the onboarding direction is public registration followed by administrator approval, and the approval step is the Package L link in §8.2. Public sign-up and Google sign-in stay **disabled** on hosted Supabase until every ADR7-5 (Gate C) condition is met and the owner gives separate written authorization. Until then the rule above applies unchanged.
 
 ### 8.2 Package L — conditional link
 
@@ -655,6 +656,7 @@ Fixtures: [`../../shared/contracts/m1-identity/`](../../shared/contracts/m1-iden
 | `GET /v1/users/{user_id}` | admin | — | `200 User` | `401`, `403 forbidden`, `404 not_found`, `422` (non-UUID) |
 | `POST /v1/users` | admin | L: `LinkUserRequest`; P: `CreateUserRequest` | L: `201`/`200`; P: `201`/`200`/`202` | §8.2 / §8.3 codes, `422 validation_error` |
 | `PATCH /v1/users/{user_id}` | admin | `UpdateUserRequest` | `200 User` | `404`, `409 version_conflict`, `409 last_admin`, `422` |
+| `GET /v1/pending-accounts` *(proposed, ADR7-3; §11.10)* | admin | `?after=<cursor>&limit=<1–100, default 50>` | `200 PendingAccountPage` | `401`, `403 forbidden`, `422 validation_error` (bad cursor/limit), `503 auth_keys_unavailable`, `503 auth_provider_unavailable`, `503 database_unavailable` |
 
 Removed from the OD-B01 M1 portion: login and logout routes (X-09).
 
@@ -684,6 +686,8 @@ an alternative if uniform precedence becomes an approved requirement.
 | `User` | `id`, `display_name`, `role`, `is_active`, `created_at`, `updated_at`, `created_by_user_id` (uuid \| null), `deactivated_at` (\| null), `version` (int) |
 | `UserPage` | `items: User[]`, `next_after: string \| null` (opaque cursor; ordering `created_at, id`) |
 | `UserCreated` | `user: User`, `operation_id: uuid \| null` (null in Package L) |
+| `PendingAccount` *(proposed, §11.10)* | `auth_user_id` (uuid), `email` (≤ 254), `provider ∈ {email, google}`, `created_at` (provider creation time, UTC) |
+| `PendingAccountPage` *(proposed, §11.10)* | `items: PendingAccount[]`, `next_after: string \| null` (opaque cursor; ordering `created_at, auth_user_id`) |
 | `ProvisioningPending` *(P)* | `operation_id`, `state ∈ {requested, auth_created}`, `pending_reason ∈ {provider_outcome, email_verification}`, `retry_after_seconds` (int) |
 | `LinkUserRequest` *(L)* | `auth_user_id` (uuid), `expected_email` (email, ≤ 254), `display_name` (1–120 after trim), `role` |
 | `CreateUserRequest` *(P)* | `idempotency_key` (UUID v4), `email` (≤ 254), `display_name` (1–120 after trim), `role` |
@@ -692,6 +696,8 @@ an alternative if uniform precedence becomes an approved requirement.
 | `ValidationErrorItem` | `type`, `loc`, `msg` (R-04; aligned with issue #3) |
 
 Browser responses omit `auth_user_id`, email, `creation_source`, `bootstrap_slot`, `deactivated_by_user_id`, provider data, audit rows.
+
+**Explicit exception (proposed, ADR7-3).** `PendingAccount` items in `GET /v1/pending-accounts` carry `auth_user_id` and `email`, and only to an active admin. The admin needs both to submit `LinkUserRequest`. No other response carries them, and no response carries any other provider field (§11.10).
 
 Validation locations contain only known schema segments and structural
 indexes. For `extra_forbidden`, keep the containing location, e.g. `["body"]`
@@ -754,6 +760,72 @@ FE and QA have **not** reviewed this contract. Requested review (to be recorded 
 2. FE: is `UserPage` / `next_after` acceptable for the admin list?
 3. QA: are the fixtures sufficient as oracles for valid, expired, invalid, unprovisioned, inactive, wrong role, generic denial, create/pending/replay, version conflict, validation and preflight?
 4. QA: is the server audit correlation (`X-Request-ID` = `audit_events.request_id`) testable as specified?
+
+### 11.10 Pending accounts (proposed under ADR-007 ADR7-3; not approved)
+
+A pending account is a provider identity that may become a GrainVision user
+once an admin links it (§8.2). This route only lists. It grants nothing and
+changes nothing.
+
+**Route.** `GET /v1/pending-accounts?after=<cursor>&limit=<n>`, admin only.
+`limit` is 1–100 and defaults to 50. The §11.2 order applies: bearer
+verification → active account → `admin` role → query validation. A
+non-admin gets the generic `403 forbidden` whatever the query. The provider
+is not called before the role gate.
+
+**Membership.** An identity is listed when all of these hold: email
+confirmed; not anonymous; not banned; not deleted; sign-in provider `email`
+or `google`; and no `users` row has `auth_user_id` equal to its ID, whether
+active or inactive. A deactivated user is therefore never pending.
+
+**Ordering and continuation.** Items are ordered by `created_at`, then
+`auth_user_id`, ascending. `next_after` follows §11.7. It is an opaque
+base64url key for the last item returned, and the next page returns only
+items strictly after that key. `next_after = null` on the last page. Each
+request recomputes the set, so an identity linked, banned or deleted between
+pages drops out. A new registration appears after earlier items, and no
+identity is returned twice in one traversal.
+
+**Maximum.** Each request reads at most **1,000** provider identities
+(`AuthAdminPort.list_users`, ten pages of 100). That bound is part of this
+contract. Raising it is a contract change.
+
+**Failure (fail closed, never a partial page).** Each of these returns
+`503 auth_provider_unavailable` with `Retry-After: 30` and `details: {}`:
+
+- provider timeout, transport error or non-success status;
+- an unparseable response, or a listed identity missing a field needed for
+  the membership test;
+- the provider still reports more identities after 1,000 have been read.
+  The listing is then incomplete. The server logs diagnostic class
+  `pending_scan_bound_exceeded`, and an operator must act; a retry does not
+  help.
+
+A failed linked-ID lookup returns `503 database_unavailable`. Key failures
+return `503 auth_keys_unavailable`. A malformed cursor or out-of-range limit
+returns `422 validation_error` (§11.4) to an admin.
+
+**Privacy and logging.**
+
+- A `200` response carries `Cache-Control: no-store`.
+- Only the four `PendingAccount` fields leave the server. Provider metadata,
+  role metadata, provider error text, status bodies and the server-only
+  secret key never do.
+- Logs and diagnostics record the request ID, error class and counts (read,
+  listed). They never record emails, provider IDs, provider response bodies
+  or the key.
+- A successful list writes no audit event, like other admin reads. Denials
+  follow §7.2.
+
+**Interfaces.** `AuthAdminPort.list_users(page, per_page)` is read-only. It
+uses the same server-only key and timeout as `get_user`, and it returns
+identity summaries plus "more pages exist", or a typed unavailable outcome.
+`UserRepository.linked_auth_uids(uids)` returns the subset of IDs that
+already have a row, in one query. Neither needs a table or a migration.
+
+**Fixtures:** `pending-accounts-200-admin`, `pending-accounts-403-operator`
+and `pending-accounts-503-provider-unavailable` in
+[`m1-identity`](../../shared/contracts/m1-identity/README.md).
 
 ## 12. M1 dispatch candidate and hosted path (GV-C06)
 

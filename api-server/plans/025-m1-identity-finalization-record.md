@@ -1,6 +1,6 @@
 # M1 identity finalization record
 
-> **Disputed (2026-12-05).** The frontend teammate disputes the agreement recorded in §4. A private-message report is not GitHub approval evidence. §4's agreement, GV-D12's "resolved" status in §3 and §7, §11 item 2 and the "final" D6 route freeze are **not in force** and need reconciliation under [ADR-007](../../shared/decisions/ADR-007-frontend-backend-alignment.md) (proposed). The text below is kept unchanged as the historical record.
+> **Corrected (2026-12-05), [ADR-007](../../shared/decisions/ADR-007-frontend-backend-alignment.md) §2.** §4's frontend and QA "Agreed" rows are private-message reports, not approval evidence. Frontend approval is now on GitHub on documentation PR #15; QA approval is not yet recorded. Therefore the D6 route freeze in §4 is **not final**, GV-D12 in §3 and §7 is **not resolved**, and §11 item 2 is **not done**. Nothing else here changes. The text below is kept unchanged as the historical record.
 
 > **Proposed. No owner decision, frontend agreement or QA agreement is recorded here.**
 > This record closes the technical loose ends from
