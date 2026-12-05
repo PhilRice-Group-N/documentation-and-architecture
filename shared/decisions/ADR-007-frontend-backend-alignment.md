@@ -74,7 +74,7 @@ Putting a pending state in `gv.users` would need a nullable `role` or a status c
 
 ### 3.3 Issue #5 impact
 
-#5 (token verification and `GET /v1/auth/me`) behaves the same under every option above. Pending identities simply hit the existing `403 account_not_provisioned`. #5 is paused only until the teammates confirm this in §8; it can then resume first. #6 waits for ID-3 and ID-5.
+#5 (token verification and `GET /v1/auth/me`) behaves the same under every option above: a pending identity simply gets the existing `403 account_not_provisioned`. So #5 depends only on ADR7-7 (§6, Gate A), not on the registration, Google or dashboard decisions. #6 waits for Gate B.
 
 ## 4. Frontend–backend alignment matrix
 
@@ -82,8 +82,8 @@ Putting a pending state in `gv.users` would need a nullable `role` or a status c
 
 | Page or feature | Frontend status | Backend capability needed | Endpoint (existing / proposed) | Issue | Missing | Depends on | Milestone | Next |
 |---|---|---|---|---|---|---|---|---|
-| Login | UI done, mock `login()` | JWT verification and `Me` | `GET /v1/auth/me` (specified) | #5 | Supabase client in FE; #5 code | §8 approval of §3.3 | M1 | FE: Supabase client and `/v1/auth/me` from fixtures. BE: #5 |
-| Registration | Three-step wizard, mock | None in `api-server` (Supabase sign-up) | Supabase Auth | #8 (hosted setting) | Hosted sign-up setting | ID-1 approval and written authorization | M1 | FE: wire `signUp`; owner: authorize #8 setting |
+| Login | UI done, mock `login()` | JWT verification and `Me` | `GET /v1/auth/me` (specified) | #5 | Supabase client in FE; #5 code | Gate A (ADR7-7) | M1 | FE: Supabase client and `/v1/auth/me` from fixtures. BE: #5 |
+| Registration | Three-step wizard, mock | None in `api-server` (Supabase sign-up) | Supabase Auth | #8 (hosted setting) | Hosted sign-up setting | Gate C (ADR7-5) | M1 | FE: wire `signUp`; owner: authorize #8 setting |
 | Pending / awaiting approval screen | Missing | Existing 403 | `403 account_not_provisioned` | #5 | FE screen | ID-2 | M1 | FE |
 | Account approval | Missing | Pending list and link | `GET /v1/pending-accounts` (proposed), `POST /v1/users` | #6 | Route, port method, fixtures | ID-3, ID-4, ID-5 | M1 | BE: contract fixtures. FE: screen against fixtures |
 | User management | Missing | List, detail, edit, deactivate | `GET/PATCH /v1/users*` (specified) | #6 | #6 code | §8 | M1 | FE against fixtures; BE #6 |
@@ -113,9 +113,9 @@ No new table is proposed for any row. Overview, analytics and region filters are
 | Step | Backend | Frontend | QA | Conflict-free because |
 |---|---|---|---|---|
 | 0 now | PR #32 review continues. #5 on hold | Review this PR; draft frontend issues | Review this PR | No code depends on the open items |
-| 1 after §8 approval of §3.3 | Resume #5 (verification, `/v1/auth/me`) | Supabase client; login, register and pending screens against `m1-identity` fixtures | Contract checks on the 401/403/503 fixtures | Only frozen fixtures are shared |
-| 2 after ID-3 and ID-5 approval | Fixtures for the pending list (and deny if B); then #6 | Approval and user-management screens against the fixtures | Fixture review | Fixtures merge before code on either side |
-| 3 after written hosted authorization | #8: enable sign-up, email confirmation, CAPTCHA, Google; smoke test | Point at hosted Auth | End-to-end sign-up → pending → approve → access | Settings only; no schema change |
+| 1 after Gate A (ADR7-7) | Resume #5 (verification, `/v1/auth/me`) | Supabase client; login, register and pending screens against `m1-identity` fixtures | Contract checks on the 401/403/503 fixtures | Only frozen fixtures are shared |
+| 2 after Gate B | Fixtures for the pending list (and deny if B); then #6 | Approval and user-management screens against the fixtures | Fixture review | Fixtures merge before code on either side |
+| 3 after Gate C | #8: enable sign-up, email confirmation, CAPTCHA, Google; smoke test | Point at hosted Auth | End-to-end sign-up → pending → approve → access | Settings only; no schema change |
 | 4 | #7 integration and M1 verification | Fixes | M1 acceptance | — |
 | 5 | #12 `/v1` OpenAPI and consumer fixtures for runs (run list, detail, kernels, sweep) | Results list, detail and inspector against fixtures | Fixture review | FE does not wait for M2/M3 code |
 | 6 | #9–#11, then #13–#15 | Switch from fixtures to the live API (#16) | Gate 1 evidence | — |
@@ -127,19 +127,39 @@ Shortest path to the four goals:
 3. Scan results: step 5 lets the frontend show realistic results early. Live results need step 6.
 4. Other pages: after S-1 to S-4, in M3–M6.
 
-## 6. Decision list for review
+## 6. Decision list for review, grouped by what each decision unblocks
+
+Each gate needs only its own items. A later gate never blocks an earlier one.
+
+**Gate A: before Issue #5 starts (priority).**
 
 | ID | Proposal | Approvers |
 |---|---|---|
-| ADR7-1 | Mark 025 §4 and 026 Q-FE-1 to Q-FE-3 as disputed (§2); D6 route freeze not final | Frontend, backend, QA |
-| ADR7-2 | Public registration with admin approval (ID-1, ID-2, ID-4); pending = Supabase identity without `gv.users` row; reuse `account_not_provisioned`; no migration | Frontend, backend, QA |
-| ADR7-3 | Admin-only `GET /v1/pending-accounts` with the email and provider-UID exception (ID-3) | Frontend, backend, QA |
+| ADR7-7 | **#5 authentication contract.** Freeze `GET /v1/auth/me` (`Me`: `id`, `display_name`, `role`, `is_active`) and the common fixtures `auth-me-*`, `cors-*` and `audit-correlation` in `m1-identity/0.3.0-proposed` unchanged. `403 account_not_provisioned` also covers a pending registration (ID-2). The frontend owns the message text. Four roles (ID-8). Bearer Supabase JWT, verified by the backend through JWKS, method-agnostic (no backend change for Google later). #5 then resumes; the frontend builds login, session and pending screens against these fixtures in parallel | Frontend, backend |
+| ADR7-1 | Mark 025 §4 and 026 Q-FE-1 to Q-FE-3 as disputed (§2). ADR7-7 replaces the disputed route freeze for `/v1/auth/me` only | Frontend, backend, QA |
+
+**Gate B: before Issue #6 starts.**
+
+| ID | Proposal | Approvers |
+|---|---|---|
+| ADR7-2 | Registration with admin approval (ID-1, ID-2, ID-4): pending = Supabase identity without a `gv.users` row; approval = Package L link `POST /v1/users`; no migration | Frontend, backend, QA |
+| ADR7-3 | Admin-only `GET /v1/pending-accounts` with the email and provider-UID exception (ID-3); fixtures merge before code | Frontend, backend, QA |
 | ADR7-4 | Deny: Option A now, Option B later or in #6 (ID-5) | Frontend, backend |
-| ADR7-5 | Google sign-in in M1, enabled under #8 with written authorization (ID-6, ID-7) | Frontend, backend, owner |
-| ADR7-6 | Four roles; regions are filters only, attribute decided in #9 (ID-8, ID-9) | Frontend, backend |
-| ADR7-7 | #5 resumes once ADR7-2 is approved (§3.3) | Backend, owner |
-| ADR7-8 | Scope checks S-1 to S-4 go to the team and research adviser; nothing changes until they decide | All, adviser |
-| ADR7-9 | Governance in §7 | All |
+| ADR7-6 | Regions are filters only; the attribute is decided in #9 (ID-9) | Frontend, backend |
+
+**Gate C: before any hosted Supabase Auth change (#8).**
+
+| ID | Proposal | Approvers |
+|---|---|---|
+| ADR7-5 | Public sign-up and Google sign-in stay **disabled** on hosted Supabase until (1) #5 and #6, including the pending list and the approval link, are merged; (2) the sign-up → pending → approve → access flow and the denial of unapproved identities are verified locally (#7); (3) the duplicate-identity check (ID-7) is done; and (4) the owner gives separate written authorization for the hosted settings (sign-up, email confirmation, CAPTCHA or rate limits, Google provider, redirect URLs) | Frontend, backend, owner |
+
+**Gate D: dashboard features needing research adviser confirmation (do not block A–C).**
+
+| ID | Proposal | Approvers |
+|---|---|---|
+| ADR7-8 | Scope checks S-1 (multi-factor grades), S-2 (corrections), S-3 (suggestions) and S-4 (device telemetry). Nothing changes until they decide. The frontend teammate drafts any resulting `web-dashboard` issues; backend requirements are in §4 | All, research adviser |
+
+**Process.** ADR7-9: governance in §7. Approvers: all.
 
 ## 7. Shared governance (proposed for adoption)
 
@@ -161,7 +181,7 @@ Shortest path to the four goals:
 | Plan 022 | §8.1 sign-up rule, §11 routes, §11 browser-DTO exception for ID-3, §7.2 audit allowlist (`user.registration_denied` if Option B), hosted-deployment list |
 | `api-server/architecture/api-design.md` §7.3 and `authentication-and-authorization.md` | Add the pending-accounts route(s) and the registration flow |
 | `shared/contracts/m1-identity/` | Bump to `0.4.0-proposed`; add pending-list `200` and `403` (and deny) fixtures; regenerate `manifest.json` |
-| `api-server#5` | Hold notice now; resume comment after ADR7-7 |
+| `api-server#5` | Hold notice now; after ADR7-7, a comment linking the approvals, and the hold removed from the handoff |
 | `api-server#6` | Add the pending list, `AuthAdminPort.list_users`, and deny if Option B |
 | `api-server#7` | Add sign-up → pending → approve → access acceptance |
 | `api-server#8` | Add hosted Auth settings: sign-up, email confirmation, CAPTCHA, Google provider, redirect URLs |
@@ -173,7 +193,7 @@ Shortest path to the four goals:
 
 | Role | GitHub login | Items | Decision | Evidence |
 |---|---|---|---|---|
-| Frontend lead | `Pakibabes` | ADR7-1 to ADR7-9 | Pending | — |
-| Backend lead | `jones21312321313213` | ADR7-1 to ADR7-9 | Pending | — |
+| Frontend lead | `Pakibabes` | Gate A first (ADR7-7, ADR7-1), then ADR7-2 to ADR7-9 | Pending | — |
+| Backend lead | `jones21312321313213` | Gate A first (ADR7-7, ADR7-1), then ADR7-2 to ADR7-9 | Pending | — |
 | QA | `sphynxxx` | ADR7-1, -2, -3, -8, -9 | Pending | — |
 | Research adviser | — | ADR7-8 | Pending | — |
