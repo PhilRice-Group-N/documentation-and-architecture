@@ -160,6 +160,9 @@ No roles. Same triggers as PostgreSQL (`BEFORE UPDATE`/`BEFORE DELETE` raising `
 through a cluster operator before granting migration access. The group owns
 nothing, has no direct grants in the target database before M1, has the exact attributes in §6.1 and no parent memberships, and has
 only reviewed login members with inheritance enabled and no admin option.
+
+> **Owner amendment (2026-12-05, Supabase compatibility, [api-server#8](https://github.com/PhilRice-Group-N/api-server/issues/8)).** On PostgreSQL 16+, a `NOSUPERUSER CREATEROLE` creator automatically gets an admin membership in the role it creates. The verifier also allows exactly that one membership. Its member must be the migrating owner (`current_user`), its grantor must be the bootstrap superuser (OID 10), and it must have `ADMIN = TRUE`, `INHERIT = FALSE` and `SET = FALSE`. Every other admin membership is still rejected. The `gv_api` login policy is unchanged. This was verified on the hosted project: member `postgres`, grantor `supabase_admin` (OID 10).
+
 Each migration verifies the role and fails closed on absence or mismatch.
 Migrations grant and revoke only target-database privileges. The operator
 controls login creation and rotation separately from grant ownership. A
