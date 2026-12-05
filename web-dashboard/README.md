@@ -17,5 +17,5 @@ Technical documentation, feature plans, and development updates for the GrainVis
 ## Cross-Repository Links
 
 - API and data contracts: [`../shared/contracts/`](../shared/contracts/README.md)
-- Integration handoffs (e.g., kiosk bundle handoff to `edge-client` or API changes from `api-server`): [`../shared/integration/`](../shared/integration/README.md)
+- Integration handoffs (e.g., API changes from `api-server`): [`../shared/integration/`](../shared/integration/README.md)
 - QA test plans and UI bug reports: [`../qa/`](../qa/README.md)
