@@ -107,7 +107,7 @@ Screens call only the `EdgeServices` interface. A later phase replaces the mock 
 
 ## Runtime Alternatives (deferred evaluation)
 
-These are **hypotheses for the deferred Raspberry Pi 3 benchmark**, not findings. Nothing here has been measured on GrainVision hardware. System Chromium remains the baseline under ADR-1 Amendment A1 until measurements exist.
+These are **hypotheses for the deferred Raspberry Pi 3 benchmark**, not findings. Nothing here has been measured on GrainVision hardware. System Chromium remains the baseline under ADR-1 Amendment A1.
 
 | Criterion | Chromium `--kiosk` (baseline) | Tauri 2 (WebKitGTK) | WPE WebKit + Cog |
 |---|---|---|---|
@@ -120,7 +120,7 @@ These are **hypotheses for the deferred Raspberry Pi 3 benchmark**, not findings
 **Future benchmark (not part of Phase 1; nothing installed now):**
 - Run the same compiled `kiosk-ui` build on the borrowed Raspberry Pi 3 under Chromium, Tauri 2 and WPE/Cog, 5 runs each.
 - Measure cold start to first paint, idle and in-workflow process-tree memory, idle CPU, tap-to-paint latency, SoC temperature and throttling flags.
-- Change the baseline only if measurements show Chromium causes memory exhaustion or swap, or misses agreed latency thresholds.
+- The benchmark does not by itself authorize a runtime change. ADR-1's existing revisit condition is unchanged: measured Chromium `--kiosk` swap thrashing or out-of-memory failures during target Pi inference. Any latency-based runtime change, or any adoption of Tauri 2 or WPE WebKit/Cog, requires a separate architecture decision.
 - Future Pi 5 direct and hybrid inference modes are unaffected, because the UI depends only on the service interface.
 
 ## Risks & Open Questions
