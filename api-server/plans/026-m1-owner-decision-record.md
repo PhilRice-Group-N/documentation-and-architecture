@@ -1,6 +1,6 @@
 # 026 — M1 identity owner decision record
 
-> **Disputed (2026-12-05).** Q-FE-1 to Q-FE-3 were recorded without frontend approval on GitHub and are disputed by the frontend teammate. They now count as proposals and are under reconciliation in [ADR-007](../../shared/decisions/ADR-007-frontend-backend-alignment.md) (proposed). D4–D6 are reopened only as far as ADR-007 §3 requires. All other decisions are unchanged. The text below is kept unchanged as the historical record.
+> **Owner supersession (2026-12-05), [ADR-007](../../shared/decisions/ADR-007-frontend-backend-alignment.md) §2.** Q-FE-1 is superseded by public registration followed by administrator approval. Q-FE-3 is superseded by email/password and Google sign-in, subject to Gate C. Public registration and Google stay disabled on hosted Supabase until every Gate C condition is met and the owner gives separate written authorization. **Q-FE-2 stays in force**, and so do D1–D9, TP-1–TP-6 and N-01/N-02/N-05. D6's condition (frontend and QA agreement) is not yet met on GitHub. The text below is kept unchanged as the historical record.
 
 ## Metadata
 
