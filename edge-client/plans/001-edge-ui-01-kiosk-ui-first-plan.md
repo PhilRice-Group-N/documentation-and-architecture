@@ -50,7 +50,7 @@
 2. Keep system Chromium `--kiosk` as the baseline runtime. No Electron.
 3. Stack: React 19.3, TypeScript 5.9 strict, Vite 7.3, Tailwind CSS 4.3, TanStack Router 1.170 (hash history), Zustand 5, `radix-ui` (Select and Dialog only), Lucide, locally bundled Poppins, Vitest + React Testing Library, and Playwright (Chromium). Versions follow `web-dashboard`.
 4. Ports: dev `5180` and preview `4180`, both with `strictPort: true`. Ports `3000`, `5173`, `4170`, `4173`, `4189`, `8000`, `5432`, `55432` and `6543` are already used or reserved elsewhere in the project.
-5. Apply the terminology corrections in the issue so the UI matches the chalkiness research scope: no grading claims, paired RGB-NIR samples, "queued for sync" rather than results, and no on-device inference claims.
+5. Apply the terminology corrections in the issue so the UI matches the chalkiness research scope: no claims of official PNS grades or unsupported scientific results (legitimate references and disclaimers stay), paired RGB-NIR samples, "queued for sync" rather than results, and no on-device inference claims.
 6. Use the PDF's green design and layouts with every color, gradient, type and spacing value held in CSS variables. The visual redesign is a separate Phase 2.
 
 ## Proposed Implementation
@@ -85,7 +85,7 @@ Screens call only the `EdgeServices` interface. A later phase replaces the mock 
 
 - **Upstream:** approval of `ADR-1` Amendment A1 and of this plan.
 - **Cross-repository:** none for Phase 1. Later phases depend on the edge daemon (`GV-EDGE-01`) and `/v1/edge/sync` (`GV-API-02`).
-- **Repository bootstrap:** `edge-client` is currently empty, so a human must authorize an initial `main` commit before the first pull request.
+- **Repository bootstrap:** done. `edge-client` `main` was initialized at `5ea4857` with a README and `.gitignore` only.
 
 ## Expected Deliverables
 
