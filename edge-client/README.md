@@ -18,5 +18,5 @@ Technical documentation, hardware documentation, feature plans, and development 
 ## Cross-Repository Links
 
 - Edge sync and API contracts: [`../shared/contracts/`](../shared/contracts/README.md)
-- Kiosk bundle handoffs from `web-dashboard` and `grainvision_core` updates from `ai-model`: [`../shared/integration/`](../shared/integration/README.md)
+- `grainvision_core` updates from `ai-model` (the operator kiosk UI is built in `edge-client/kiosk-ui/` per ADR-1 Amendment A1): [`../shared/integration/`](../shared/integration/README.md)
 - Hardware qualification test plans and reports: [`../qa/`](../qa/README.md)

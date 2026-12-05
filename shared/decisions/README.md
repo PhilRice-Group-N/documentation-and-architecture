@@ -11,7 +11,7 @@ Cross-repository Architecture Decision Records documenting significant technical
 
 `project-blueprint` already defines baseline decisions `ADR-1` through `ADR-6` (plus `REC-1`–`REC-4` and `DEC-*` identifiers such as `DEC-REPO-01`):
 
-- `ADR-1` — Electron Replacement
+- `ADR-1` — Electron Replacement (Amendment A1: dedicated operator UI source tree in `edge-client/kiosk-ui/`)
 - `ADR-2` — Database and Offline Persistence
 - `ADR-3` — Shared AI Core Ownership (`grainvision_core` in `ai-model`)
 - `ADR-4` — Supplementary Architecture Selection (`RF-DETR-Seg-Nano`)
