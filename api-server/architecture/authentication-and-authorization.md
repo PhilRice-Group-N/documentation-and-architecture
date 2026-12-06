@@ -49,11 +49,12 @@ Who may call what, how people and devices prove their identity, and how evaluato
 
 | Capability | admin | researcher | operator | evaluator (rater) | evaluator (adjudicator) | device |
 |---|---|---|---|---|---|---|
-| Manage users, roles, model artifacts; provision device credentials (server CLI) | ✔ | | | | | |
+| Manage users, roles, model artifacts; register devices, revoke and provision device credentials (server CLI) | ✔ | | | | | |
 | Create samples, upload pairs | ✔ | ✔ | ✔ | | | |
 | `POST /v1/sessions` | ✔ | ✔ | ✔ | | | ✔ own `device_id` only |
 | Enqueue runs | ✔ | ✔ | ✔ | | | via `/v1/edge/runs`, own pairs only |
 | Read runs, kernels, sweep, exports, run assets, benchmarks | ✔ | ✔ | ✔ | **403** | **403** | |
+| Read device status (`GET /v1/devices`; no credential or secret fields) — proposed, ADR-007 S-4 | ✔ | ✔ | ✔ | **403** | **403** | |
 | Create reference kernels and assignments (`/v1/evaluation/*`, staff namespace) | ✔ | ✔ | | **403** | **403** | |
 | Blinded task and submissions — own active rating assignment only | | | | ✔ | | |
 | Original RGB/NIR of the assigned pair (`/v1/evaluator/assets/{assignment_id}/…`) — own active assignment of either kind | | | | ✔ | ✔ | |
