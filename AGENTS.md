@@ -55,3 +55,18 @@ Before creating or editing documents in this repository, agents must:
   This repository is **public**. Never write secrets, tokens, private dataset contents, or local machine paths into tracked files.
 - **Keep work local until approved.**
   Do not push to remote branches or modify repository settings without explicit human authorization.
+- **Post one summary comment per pushed revision.**
+  After pushing changes to an existing PR, post one concise consolidated comment on that PR giving the commit SHA, what changed and why, which reviewer requests it addresses, the validation results and any remaining issues, and request re-review when appropriate. Include trivial edits in the revision summary and keep all file-level details in that same comment.
+
+---
+
+## Documentation Timing
+
+This policy applies to all GrainVision repositories.
+
+- **The implementation PR is primary.** For routine implementation tasks, development progress, technical reviews, correction commits, test results and human approvals live on the implementation PR.
+- **No parallel companion PRs.** Do not open a companion documentation PR here while the implementation PR is still under technical review or correction. Prepare routine plans, handoffs and development updates locally in the meantime.
+- **Publish once, after merge.** Open one consolidated documentation PR only after the implementation PR has completed technical review, all required findings are resolved, required human approvals are obtained, the PR is merged, and applicable post-merge verification results are available. It must cite the final head and merge SHAs, the original issue and PR, links to review evidence, the actual validation results and remaining limitations.
+- **Lightweight documentation review.** A documentation PR recording an already reviewed implementation needs only an accuracy and traceability review. Do not repeat the code audit, security review or implementation testing unless the documentation exposes a genuine discrepancy. Human peer approval and the no-self-merging rule still apply.
+- **Missing documentation does not block technical approval** of a routine implementation PR when the documentation will be published after merge under this policy.
+- **Exceptions: approve before implementation.** Architecture decisions, scientific methodology changes, shared contract decisions, scope changes and plans requiring formal pre-implementation approval must still be published and approved before the affected implementation begins. This policy does not bypass architecture, owner, consumer or scientific approval gates.
