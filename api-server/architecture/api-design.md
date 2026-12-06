@@ -96,7 +96,7 @@ Every `/v1` route: the canonical ones from the blueprint, the proposed additions
 | `POST /v1/samples`, `GET /v1/samples`, `GET /v1/samples/{id}` | Register and browse physical samples | admin, researcher, operator | 1 | `POST /v1/sessions` needs an existing `sample_id`; frontend `GV-WEB-01` creates samples |
 | `GET /v1/cultivars`, `POST /v1/cultivars` | Cultivar reference data | read: staff; write: admin, researcher | 1 | `samples.cultivar_id` |
 | `GET /v1/sessions/{id}`, `GET /v1/image-pairs/{id}` | Session and pair detail (incl. QC) | staff | 1 | Inspector and run list |
-| `GET /v1/runs` | Run list with filters (sample, pair, model, status; `device_id` proposed in ADR-007 S-4, matched through the run's capture session) | staff; evaluator `403` | 1 | `GV-WEB-01` Run List; Devices page recent runs |
+| `GET /v1/runs` | Run list with filters (sample, pair, model, status). Proposed, conditional on the capture-session and run migrations (ADR-007 S-4): `device_id` (UUID query parameter; malformed → `422 validation_error`; no match → empty list), matched through the run's capture session | staff; evaluator `403` | 1 | `GV-WEB-01` Run List; Devices page recent runs |
 | `GET /v1/runs/{run_id}/manifest` | Run manifest (provenance, denominators, exclusions, scale, checksums) | staff | 1 | CSV exports need a companion manifest |
 | `GET /v1/assets/{sha256}` | Stream an original or run-derived image to staff (inspector) | staff; evaluator `403` | 1 | Inspector must load RGB, raw NIR and registered NIR |
 | `GET /v1/model-artifacts`, `POST /v1/model-artifacts` | List and register frozen artifacts (manifest + uploaded weights, verified) | list: staff; register: admin | 1 | Jobs reference `model_artifact_id` |
