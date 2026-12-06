@@ -54,7 +54,7 @@ The requested confirmation was carried out before this record was written; the r
 | R8 | Same creator with different fields → `409 immutable_record` | Reading: CX-R07 is silent on this case; existing catalogue code |
 | R9 | Unknown referenced device or cultivar → `422 missing_dependency {field}` | Reading: existing catalogue code |
 | R10 | `INSERT` grants on `assets` and `image_pairs` in `0002`, so #10, #11 and #18 add no migration | Spec: constraints §11.2 |
-| R11 | Sample row locked (`FOR SHARE`) before a session insert on PostgreSQL | Implements the constraints §11.2 cultivar write-once rule |
+| R11 | **Corrected during implementation:** no explicit sample lock. PostgreSQL `FOR SHARE` needs `UPDATE` privilege, which D3 does not grant, and the runtime cannot modify `samples`. A future route that grants `UPDATE` on `samples` must add the lock with that grant | Constraints §11.2 cultivar rule, enforced by the `samples` trigger |
 | R12 | M1 tests may change only for head-revision strings and M1-only catalog sets | Process |
 
 R2 and R5 were removed. D4 was checked against data dictionary §7.C and `002` §4, and adds no scope. The only non-specification behavior left is stated openly as D6 and D7.
