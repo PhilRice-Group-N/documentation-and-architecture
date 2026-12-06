@@ -56,4 +56,4 @@ Before creating or editing documents in this repository, agents must:
 - **Keep work local until approved.**
   Do not push to remote branches or modify repository settings without explicit human authorization.
 - **Post one summary comment per pushed revision.**
-  After pushing changes to an existing PR, post one concise consolidated comment on that PR giving the commit SHA, what changed and why, which reviewer requests it addresses, the validation results and any remaining issues, and request re-review when appropriate. Do not post separate comments per file or for trivial edits.
+  After pushing changes to an existing PR, post one concise consolidated comment on that PR giving the commit SHA, what changed and why, which reviewer requests it addresses, the validation results and any remaining issues, and request re-review when appropriate. Include trivial edits in the revision summary and keep all file-level details in that same comment.
