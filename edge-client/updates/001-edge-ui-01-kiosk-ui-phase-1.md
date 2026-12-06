@@ -9,7 +9,7 @@
 | **Contributor** | AGY (Implementation Agent), planned by Claude and authorized by the Project Owner |
 | **GitHub Issue / PR** | [PhilRice-Group-N/edge-client#1](https://github.com/PhilRice-Group-N/edge-client/issues/1), [PR #2](https://github.com/PhilRice-Group-N/edge-client/pull/2) (draft) |
 | **Branch** | `feat/1-kiosk-ui` |
-| **Source Commit SHA(s)** | Initial Phase 1 range (`e52c522`..`36daa39`): `e52c522`, `a1cdf22`, `027b3cb`, `a018c64`, `d9a6ff3`, `3ad5908`, `36daa39`<br>Codex round-1 corrections (`5bc370c`..`9d7489f`, head `9d7489fc06d8885d49b0301d692e70b979150395`): `5bc370c`, `fdedf18`, `9f517f3`, `3e5f9ff`, `66467c0`, `c3ea2c4`, `674c1ce`, `328f5f4`, `9d7489f` |
+| **Source Commit SHA(s)** | Initial Phase 1 range (`e52c522`..`36daa39`): `e52c522`, `a1cdf22`, `027b3cb`, `a018c64`, `d9a6ff3`, `3ad5908`, `36daa39`<br>Codex round-1 & round-2 corrections (`5bc370c`..`84a4cbe`, head `84a4cbe7dd27151ee1ae8bd0bbeb3fee5390d079`): `5bc370c`, `fdedf18`, `9f517f3`, `3e5f9ff`, `66467c0`, `c3ea2c4`, `674c1ce`, `328f5f4`, `9d7489f`, `84a4cbe` |
 | **Related Blueprint Objective** | `GO-03` / `DO-3.4` / `EDGE-OBJ-01`, `FE-OBJ-06` (per `ADR-1` Amendment A1 and `DEC-EDGE-UI-01`) |
 | **Related GV Task** | `GV-EDGE-01` (`EDGE-UI-01`, Electron-free static operator UI Phase 1) |
 | **Status** | `Self-validated` |
@@ -41,7 +41,7 @@ Implemented the Phase 1 Electron-free touchscreen kiosk UI in `edge-client/kiosk
 
 ## Testing Results
 
-- **Commands / Suites Run (at `edge-client@9d7489fc06d8885d49b0301d692e70b979150395`):**
+- **Commands / Suites Run (at `edge-client@84a4cbe7dd27151ee1ae8bd0bbeb3fee5390d079`):**
   - `npm run typecheck` (`tsc --noEmit`)
   - `npm run lint` (`eslint .`)
   - `npm test` (`vitest run`)
@@ -51,17 +51,17 @@ Implemented the Phase 1 Electron-free touchscreen kiosk UI in `edge-client/kiosk
 - **Observed Outcome:**
   - `typecheck`: passed (0 errors).
   - `lint`: passed (0 errors, 0 warnings).
-  - `test`: **4 test files passed, 28 tests passed** (`mocks.test.ts`: 12, `scenario.test.ts`: 3, `kiosk.test.ts`: 8, `components.test.tsx`: 5).
+  - `test`: **4 test files passed, 30 tests passed** (`mocks.test.ts`: 13, `scenario.test.ts`: 3, `kiosk.test.ts`: 9, `components.test.tsx`: 5).
   - `build`: passed (`1997` modules transformed; production bundle emitted to `dist/`).
-  - `e2e`: **87 passed, 0 failed, 66 skipped** (opt-in `SCREENSHOTS=1` screenshot generation tests) — comprising **21 workflow/failure/accessibility tests** and **66 UI-rule audit tests** (**33 scenes × 2 themes**, verifying `>= 56 px` touch targets, `1024 × 600` viewport fit without unmarked scroll overflow, zero off-origin requests, and absence of forbidden claim phrases).
-  - `size`: **111.83 KB gzipped** initial entry JS across 1 entry file (`24` JS chunks total), within the `<= 130 KB` gzipped target.
+  - `e2e`: **88 passed, 0 failed, 66 skipped** (opt-in `SCREENSHOTS=1` screenshot generation tests) — comprising **22 workflow/failure/accessibility/regression tests** and **66 UI-rule audit tests** (**33 scenes × 2 themes**, verifying `>= 56 px` touch targets, `1024 × 600` viewport fit without unmarked scroll overflow, zero off-origin requests, and absence of forbidden claim phrases).
+  - `size`: **112.09 KB gzipped** initial entry JS across 1 entry file (`24` JS chunks total), within the `<= 130 KB` gzipped target.
 - **Evidence Class:** `Software Fixtures` (synthetic data and mock services on an Ubuntu Linux workstation; no physical Raspberry Pi hardware, camera, illumination, or live backend was executed).
 
 ## Known Issues
 
 - All device, camera, illumination, local storage, and sync operations are synthetic mocks (`src/services/mock/`); no physical touchscreen or Raspberry Pi runtime performance was measured in Phase 1.
 - Light theme tokens outside the single light-mode reference page in the design PDF are derived from the PDF style guide tokens.
-- Independent re-verification of the `9d7489f` correction head by Codex and human peer/team approvals (Frontend, Shared Edge, QA) are still pending; status is `Self-validated`.
+- Independent re-verification of the `84a4cbe` correction head by Codex and human peer/team approvals (Frontend, Shared Edge, QA) are still pending; status is `Self-validated`.
 
 ## Remaining Work
 
