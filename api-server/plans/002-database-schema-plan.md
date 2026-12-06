@@ -334,7 +334,7 @@ Each table lists: purpose, owner, objectives/tasks, columns, keys, constraints, 
 | `capture_source` | Text | No | `CHECK IN ('dataset_replay','legacy_rpi_noir','pi5_conveyor_v2')` (contracts field 8) |
 | `operator_user_id` | Uuid | Yes | FK `users`; descriptive (who operated the capture) |
 | `created_by_user_id` | Uuid | Yes | FK `users`; authenticated creator when registered by staff `[CX-R07]` |
-| `created_by_device_id` | Uuid | Yes | FK `devices`; authenticated creator when registered by a device (online or via sync). `CHECK ((created_by_user_id IS NULL) <> (created_by_device_id IS NULL))`; `CHECK (created_by_device_id IS NULL OR created_by_device_id = device_id)` |
+| `created_by_device_id` | Uuid | Yes | FK `devices`; authenticated creator when registered by a device (online or via sync). `CHECK ((created_by_user_id IS NULL) <> (created_by_device_id IS NULL))`; `CHECK (created_by_device_id IS NULL OR (device_id IS NOT NULL AND created_by_device_id = device_id))` (GV-B01 correction, [`027`](027-m2-capture-decision-record.md) D5) |
 | `started_at` | DateTime | No | |
 | `notes` | Text | Yes | |
 | `created_at` | DateTime | No | |
