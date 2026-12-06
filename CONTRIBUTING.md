@@ -20,8 +20,8 @@ This guide describes a lightweight workflow designed for student developers and 
    Run unit, contract, integration, or hardware checks relevant to your change and record the actual observed results.
 6. **Commit your source-code changes.**
    Commit cleanly in the implementation repository and note the resulting commit SHA(s).
-7. **Record a development update.**
-   Add a file in `<component>/updates/` using [`templates/development-update.md`](templates/development-update.md), linking the exact source commit SHA(s), GitHub issue/PR, and test results.
+7. **Record a development update after merge.**
+   Prepare it locally during implementation, then publish it in one consolidated documentation PR after the implementation PR is reviewed, approved and merged (see [Documentation Timing](AGENTS.md#documentation-timing)). Add a file in `<component>/updates/` using [`templates/development-update.md`](templates/development-update.md), linking the final head and merge SHAs, GitHub issue/PR, review evidence and test results. Such PRs need only a lightweight accuracy and traceability review. Decisions, scientific methodology changes, shared contracts, scope changes and plans requiring formal approval are exceptions and must be approved before implementation begins.
 8. **Update affected architecture or integration docs.**
    If your change alters component structure, database tables, API endpoints, contracts, or cross-repo interfaces, update the relevant files in `<component>/architecture/`, `<component>/database/`, or `shared/`.
 9. **Notify dependent developers.**
