@@ -29,7 +29,7 @@ The requested confirmation was carried out before this record was written; the r
 | D4 | **OD-15, M2 portion.** PCH-15: assets have no `kind`, and `first_registered_role` is informational. PCH-16: `image_pairs` has no FK to `sync_inbox`; the PCH-16 `job_queue` part is M3 | **L1** |
 | D5 | **GV-B01 correction:** `CHECK (created_by_device_id IS NULL OR (device_id IS NOT NULL AND created_by_device_id = device_id))`, together with the exactly-one-creator and device-required-unless-`dataset_replay` checks. Staff `dataset_replay` sessions without a device stay valid | Owner only |
 | D6 | **Pilot-null rule:** `CHECK (is_pilot OR cultivar_id IS NOT NULL)`. Only pilot samples may be untagged (contract field 6) | **L1** |
-| D7 | **OD-B01, M2 subset (provisional).** Routes: `POST/GET /v1/cultivars` (write: admin, researcher), `POST/GET /v1/samples`, `GET /v1/samples/{id}` (include `?include_archived`) and `GET /v1/sessions/{id}`. Also the DTOs of the canonical `POST /v1/sessions`. Replay rules for sessions and client-identified samples: same-creator identical → `200`; other principal → `403`; same creator with different fields → `409 immutable_record`. New error codes: `409 sample_archived`, `409 sample_code_exists {sample_id}`, `409 cultivar_exists {cultivar_id}`. Read access: admin, researcher, operator; evaluator `403` | **Frontend lead**; edge and QA input |
+| D7 | **OD-B01, M2 subset (provisional).** Routes: `POST/GET /v1/cultivars` (write: admin, researcher), `POST/GET /v1/samples`, `GET /v1/samples/{id}` (include `?include_archived`) and `GET /v1/sessions/{id}`. Also the DTOs of the canonical `POST /v1/sessions`. Replay rules for sessions and client-identified samples: same-creator identical → `200`; other principal → `403`; same creator with different fields → `409 immutable_record`. For sessions, an existing `session_id` is resolved **before** the submitted sample is validated. A valid replay still enforces an explicit `cultivar_id`, and succeeds on an archived sample. New error codes: `409 sample_archived`, `409 sample_code_exists {sample_id}`, `409 cultivar_exists {cultivar_id}`. Read access: admin, researcher, operator; evaluator `403` | **Frontend lead**; edge and QA input |
 | D8 | **Scope limits for #9:** `devices` is a table only (registration and credentials stay in #17). No routes to archive or edit samples or cultivars. No region column (ADR-007 ID-9 is proposed only). No cultivar seed data. No new audit actions | Owner only |
 | D9 | **Routine bundle R1–R12**, audited against the specifications (below) | Owner only |
 | D10 | **Delivery.** Tier A (migration, models, repositories, unit of work, services, dual-engine tests) starts once L1 agrees to D1–D4 and D6. Tier B (schemas, routes, API tests) waits for the frontend lead's agreement to D7, and does not block Tier A. Both tiers go in one PR if D7 is agreed before Tier A review completes; otherwise a focused follow-up PR. Local SQLite and Docker PostgreSQL 17 only | Owner only |
@@ -64,6 +64,13 @@ R2 and R5 were removed. D4 was checked against data dictionary §7.C and `002` �
 - `0002_capture` creates `devices`, `cultivars`, `samples`, `assets`, `capture_sessions` and `image_pairs` in `gv`. M1 objects are unchanged.
 - #10 integrates with `assets` without a migration. #11 writes `image_pairs`.
 - The blueprint logical ERD is not edited. The physical differences (D1, D2, D4) are recorded here, per `002` §4.
+
+## Implementation reconciliation (api-server#38, head `1be33f6`)
+
+- **Delivery:** both tiers shipped in one PR under the owner-authorized exception ([#9 comment](https://github.com/PhilRice-Group-N/api-server/issues/9#issuecomment-7456826130)). Tier B is provisional until the frontend lead agrees to D7.
+- **R11:** corrected to no explicit lock (see D9).
+- **Session replay ordering:** corrected after human review ([review](https://github.com/PhilRice-Group-N/api-server/pull/38#pullrequestreview-6211975377)), in commit `1be33f6`. The D7 wording above states the final order. This is D7 scope, so the L1 items (D1–D4, D6) are unchanged.
+- **Spec alignment:** [data dictionary](../database/data-dictionary.md) §7.B–7.C now states D5 and D6. [api-design](../architecture/api-design.md) §7.2, §7.3 and §11 mark the provisional routes, the replay order and the new error codes. The implementation and review evidence goes in the development update after merge.
 
 ## Sign-off (filled only from GitHub reviews or comments on this PR)
 

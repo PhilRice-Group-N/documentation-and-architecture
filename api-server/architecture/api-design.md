@@ -25,8 +25,14 @@ Every `/v1` route: the canonical ones from the blueprint, the proposed additions
 - *Response:* `201` `{session_id, …}`; identical re-registration of the same `session_id` **by the same creator** → `200`; by another principal → `403` `[CX-R07]`.
 - *Auth:* admin, researcher, operator; **or a device** for its own `device_id` (contracts: "scoped operator/device auth") `[CX-10]`. Devices that are offline create the session inside the `capture_pair_upload` sync event instead; both paths store the same row.
 - *Validation:* sample exists and is not archived; `device_id` required unless `capture_source = 'dataset_replay'`.
+- *Replay order (M2, provisional under [`027`](../plans/027-m2-capture-decision-record.md) D7; api-server#38):* if `session_id` already exists, the replay rules run **before** the submitted sample is validated:
+  - another creator → `403 forbidden`;
+  - same creator with any changed session field → `409 immutable_record`;
+  - identical replay → `200`, even if the sample has since been archived. An explicitly sent `cultivar_id` (including `null`) must still equal the stored session's sample cultivar (`409 cultivar_mismatch`).
+
+  A new session is validated in this order: sample `404` → `409 cultivar_mismatch` → `409 sample_archived` → `422 missing_dependency` (`device_id`).
 - *DB:* insert `capture_sessions`.
-- *Errors:* `404` sample; `422` validation; `409` cultivar mismatch.
+- *Errors:* `404` sample; `422` validation; `409` cultivar mismatch; `403` another creator's `session_id`; `409 immutable_record`; `409 sample_archived` (proposed M2, D7).
 
 **`POST /v1/sessions/{session_id}/pairs`** — Gate 1, P0, `GV-API-01`, BE-OBJ-02
 - *Purpose:* upload one genuine RGB + NIR original pair with telemetry.
@@ -93,9 +99,9 @@ Every `/v1` route: the canonical ones from the blueprint, the proposed additions
 | `GET /v1/users/{user_id}` | Single user detail (`User`, incl. `version`) | admin | 1 (M1, proposed, M1-D6) | Admin inspection and optimistic concurrency (`022` §11.2) |
 | `POST /v1/users` | Admin account creation: Package L links verified provider UID (`LinkUserRequest` → `201`/`200 UserCreated`); Package P provisions + links (`CreateUserRequest` with body `idempotency_key` → `201`/`200`/`202 ProvisioningPending`) | admin | 1 (M1, proposed, M1-D4–D6) | Roles never client-assigned (predecessor P-07); public sign-up off (`022` §8, §11.2) |
 | `PATCH /v1/users/{user_id}` | Update `display_name`, `role`, or `is_active` with required `expected_version` (`UpdateUserRequest` → `200 User`) | admin | 1 (M1, proposed, M1-D6) | Lifecycle, deactivation, and last-admin guard (`022` §9, §11.2) |
-| `POST /v1/samples`, `GET /v1/samples`, `GET /v1/samples/{id}` | Register and browse physical samples | admin, researcher, operator | 1 | `POST /v1/sessions` needs an existing `sample_id`; frontend `GV-WEB-01` creates samples |
-| `GET /v1/cultivars`, `POST /v1/cultivars` | Cultivar reference data | read: staff; write: admin, researcher | 1 | `samples.cultivar_id` |
-| `GET /v1/sessions/{id}`, `GET /v1/image-pairs/{id}` | Session and pair detail (incl. QC) | staff | 1 | Inspector and run list |
+| `POST /v1/samples`, `GET /v1/samples`, `GET /v1/samples/{id}` | Register and browse physical samples. Implemented **provisionally** in api-server#38 ([`027`](../plans/027-m2-capture-decision-record.md) D7, frontend agreement pending): optional client `sample_id` with the same replay rules as sessions; `?include_archived`; duplicate code → `409 sample_code_exists {sample_id}` | admin, researcher, operator | 1 | `POST /v1/sessions` needs an existing `sample_id`; frontend `GV-WEB-01` creates samples |
+| `GET /v1/cultivars`, `POST /v1/cultivars` | Cultivar reference data. Implemented **provisionally** in api-server#38 (D7): duplicate `nsic_code` → `409 cultivar_exists {cultivar_id}` | read: staff; write: admin, researcher | 1 | `samples.cultivar_id` |
+| `GET /v1/sessions/{id}`, `GET /v1/image-pairs/{id}` | Session and pair detail (incl. QC). `GET /v1/sessions/{id}` implemented provisionally in api-server#38 (D7); pair detail is #11 | staff | 1 | Inspector and run list |
 | `GET /v1/runs` | Run list with filters (sample, pair, model, status). Proposed, conditional on the capture-session and run migrations (ADR-007 S-4): `device_id` (UUID query parameter; malformed → `422 validation_error`; no match → empty list), matched through the run's capture session | staff; evaluator `403` | 1 | `GV-WEB-01` Run List; Devices page recent runs |
 | `GET /v1/runs/{run_id}/manifest` | Run manifest (provenance, denominators, exclusions, scale, checksums) | staff | 1 | CSV exports need a companion manifest |
 | `GET /v1/assets/{sha256}` | Stream an original or run-derived image to staff (inspector) | staff; evaluator `403` | 1 | Inspector must load RGB, raw NIR and registered NIR |
@@ -169,7 +175,7 @@ Envelope (aligned with the contracts page's `409` example):
 | `401` | `not_authenticated` (`details: {reason}` ∈ `missing`, `malformed`, `expired`, `invalid`; `WWW-Authenticate: Bearer`), `invalid_device_credentials` |
 | `403` | `forbidden` (`details: {}`, zero disclosure); `account_not_provisioned` (valid Supabase token, **no `users` row**; corrected per `022` X-17); **`account_inactive`** (**proposed M1**: `users` row has `is_active = false`) |
 | `404` | `not_found` |
-| `409` | `idempotency_key_reuse` (also Package P proposed), `idempotency_digest_conflict`, `immutable_record`, `cultivar_mismatch`; **proposed M1:** `version_conflict` (`{expected_version, current_version}`), `last_admin` (`{}`), `account_already_exists` (`{user_id}`), `provisioning_in_progress` (Package P, `{operation_id}`), `auth_identity_exists_unlinked`, `provisioning_needs_attention`, `provisioning_abandoned` (P, `{operation_id}`) |
+| `409` | `idempotency_key_reuse` (also Package P proposed), `idempotency_digest_conflict`, `immutable_record`, `cultivar_mismatch`; **proposed M1:** `version_conflict` (`{expected_version, current_version}`), `last_admin` (`{}`), `account_already_exists` (`{user_id}`), `provisioning_in_progress` (Package P, `{operation_id}`), `auth_identity_exists_unlinked`, `provisioning_needs_attention`, `provisioning_abandoned` (P, `{operation_id}`); **proposed M2 ([`027`](../plans/027-m2-capture-decision-record.md) D7):** `sample_archived` (`{}`), `sample_code_exists` (`{sample_id}`), `cultivar_exists` (`{cultivar_id}`) |
 | `413` / `415` | `payload_too_large`, `unsupported_media_type` |
 | `422` | `validation_error` (Pydantic validation); `asset_hash_mismatch`; `missing_dependency`; **proposed M1:** `identity_verification_failed` (Package L, `{reason}`), `provisioning_rejected` (Package P, `{operation_id}`) |
 | `503` | `database_unavailable`, `blob_store_unavailable`, `auth_keys_unavailable` (`Retry-After: 30`; JWKS unreachable and no usable cached keys within stale grace, `022` §10), **`auth_provider_unavailable`** (**proposed M1**: `Retry-After`, Supabase Auth admin unreachable) |
