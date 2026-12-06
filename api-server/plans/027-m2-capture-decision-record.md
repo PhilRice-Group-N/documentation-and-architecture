@@ -1,6 +1,6 @@
 # 027 — M2 capture decision record (api-server #9)
 
-> **Status: owner decisions recorded; affected-lead agreement pending.** Every item below is approved by the owner. D1–D4 and D6 also need the **AI Core lead (L1)** to agree on this PR. D7 also needs the **frontend lead** to agree on this PR, and stays **provisional** until then. Agreement counts only as a GitHub review or comment by that person. AI reviews are not approvals.
+> **Status: owner decisions recorded; L1 agreed (D1–D4, D6); frontend agreement on D7 pending.** Every item below is approved by the owner. D1–D4 and D6 also need the **AI Core lead (L1)** to agree on this PR. D7 also needs the **frontend lead** to agree on this PR, and stays **provisional** until then. Agreement counts only as a GitHub review or comment by that person. AI reviews are not approvals.
 > No hosted operation is authorized. Gate 0 and Gate 1 are not passed. Nothing here freezes the `/v1` contract (that is #12).
 
 ## Metadata
@@ -70,6 +70,6 @@ R2 and R5 were removed. D4 was checked against data dictionary §7.C and `002` �
 | Role | GitHub login | Items | Decision | Evidence |
 |---|---|---|---|---|
 | Owner | `jones21312321313213` | D1–D10 | Approved (verbatim above) | This PR |
-| AI Core lead (L1) | *to be confirmed by the owner* | D1–D4, D6 | Pending | — |
+| AI Core lead (L1) | `JohnClyde121` (confirmed by the owner, 2026-12-06) | D1–D4, D6 | **Approved** at `0243ae4`. Later commits change only D9's R11 wording and this table, outside L1's scope | [review](https://github.com/PhilRice-Group-N/documentation-and-architecture/pull/23#pullrequestreview-6210492871) |
 | Frontend lead | `Pakibabes` | D7 | Pending | — |
 | Edge, QA | — | D7 (input) | Optional | — |
