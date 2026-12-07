@@ -21,6 +21,7 @@ Technical documentation, hardware documentation, feature plans, and development 
 |---|---|---|---|
 | `EDGE-UI-01` (#1) | [001 — kiosk UI first plan](plans/001-edge-ui-01-kiosk-ui-first-plan.md) | [001 — kiosk UI Phase 1](updates/001-edge-ui-01-kiosk-ui-phase-1.md) | Merged (PR #2) |
 | `EDGE-M1-01` (#4) | [002 — local service scaffold](plans/002-edge-m1-01-local-service-scaffold.md) | [002 — local service scaffold and `/local` v0.1.0](updates/002-edge-m1-01-local-service-scaffold.md) | Merged (PR #21); `/local` v0.1.0 accepted |
+| `EDGE-UI-02` (#3) | [003 — kiosk visual refinement](plans/003-edge-ui-02-kiosk-visual-refinement.md) | [003 — kiosk UI Phase 2 visual refinement](updates/003-edge-ui-02-kiosk-visual-refinement.md) | Merged (PR #22) |
 
 ## Cross-Repository Links
 
