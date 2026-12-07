@@ -17,7 +17,7 @@ What is tested, on which engines, and which tests belong to WG-1.
 | Secret hygiene | No real-looking keys in tracked files; `.env` ignored |
 | Docker image | Builds; contains no `torch` |
 
-**Supabase in tests.** No test connects to the hosted project. Auth tests (from WG-4) use a local issuer: a test key pair, a JWKS fixture and minted tokens; Storage tests (from WG-5) use `local_fs` plus a fake `SupabaseBlobStore` transport. A separate, manually triggered smoke check against the hosted project may be added only after hosted initialization is authorized, and its results are recorded as such.
+**Supabase in tests.** No test connects to the hosted project. Auth tests (from WG-4) use a local issuer: a test key pair, a JWKS fixture and minted tokens; Storage tests (from WG-5) use `local_fs` plus a fake `SupabaseBlobStore` transport (implemented in api-server #10: `test_blob_store_local.py`, `test_blob_store_central.py`, `test_asset_service.py`, `test_asset_routes.py`, dual-engine where a database is involved; [`028`](../plans/028-be-m2-02-blob-storage-implementation-plan.md)). A separate, manually triggered smoke check against the hosted project may be added only after hosted initialization is authorized, and its results are recorded as such.
 
 ## 13. Testing Strategy
 

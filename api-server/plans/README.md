@@ -54,5 +54,6 @@ Lightweight technical plans supplementing GitHub Issues for `api-server`.
 | [`025-m1-identity-finalization-record.md`](025-m1-identity-finalization-record.md) | Proposed GV-D06/D12 dispositions, frontend alignment, owner decision packet and PR #7 merge prerequisites |
 | [`026-m1-owner-decision-record.md`](026-m1-owner-decision-record.md) | RECORD OF HUMAN DECISION — M1-D1–D9 (Package L), PD-03/04 M1 portions, TP-1–TP-6, Q-FE-1–3 |
 | [`027-m2-capture-decision-record.md`](027-m2-capture-decision-record.md) | RECORD OF OWNER DECISIONS — M2 capture (api-server#9): PD-03/PD-04/OD-15 M2 portions, OD-08, GV-B01, pilot rule, OD-B01 M2 subset (provisional); L1 and frontend agreement pending |
+| [`028-be-m2-02-blob-storage-implementation-plan.md`](028-be-m2-02-blob-storage-implementation-plan.md) | IMPLEMENTED AND MERGED — BE-M2-02 (api-server#10): S1–S4, A1 (provisional; frontend agreement owner-reported), A2, delivery D, review corrections D14–D18; PRs #39, #40 |
 
 Consolidated specifications derived from these plans: [`../architecture/`](../architecture/README.md) and [`../database/`](../database/README.md). Plans remain the historical record and are not rewritten.

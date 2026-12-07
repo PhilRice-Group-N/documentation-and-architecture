@@ -22,7 +22,7 @@ The same code runs in three places, chosen only by configuration:
 | `GV_DATABASE_URL` | `postgresql+psycopg://…` or `sqlite:///…` | Yes (contains password) | ✔ |
 | `GV_DATABASE_MIGRATION_URL` | Optional separate URL for Alembic (`postgres` role on Supabase) | Yes | ✔ (optional) |
 | `GV_BLOB_BACKEND` | `local_fs` or `supabase_storage` | No | ✔ (`local_fs` only) |
-| `GV_BLOB_ROOT` | Local content-addressed store root | No | ✔ |
+| `GV_BLOB_ROOT` | Local content-addressed store root. Used since api-server#39: the root must exist; the store creates `staging/` and `sha256/`; compose mounts the named volume `gv-api-blobs` at `/app/var/blobs`; readiness is reported as `blob_store_ready` in `/v1/health` ([`028`](../plans/028-be-m2-02-blob-storage-implementation-plan.md)) | No | ✔ |
 | `GV_SUPABASE_URL` | `https://<project-ref>.supabase.co` | No | placeholder |
 | `GV_SUPABASE_SECRET_KEY` | Server-only secret key (Auth admin, Storage) | **Yes** | placeholder |
 | `GV_SUPABASE_STORAGE_BUCKET` | `gv-assets` | No | placeholder |
