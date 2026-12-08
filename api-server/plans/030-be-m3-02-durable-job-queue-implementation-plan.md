@@ -105,3 +105,4 @@ Approved in writing by the owner (`jones21312321313213`) on 2026-12-08: D1–D7 
 - **OD-03, OD-04, OD-05, OD-14** and a frozen `gv-kernel-v1.0` (GV-ARCH-02), all for the results migration in #15.
 - **OD-B01 and frontend agreement** for `POST /v1/runs`.
 - **OD-B06:** re-measure the timing defaults at Gate 1.
+- **Roadmap correction (owner decision, 2026-12-08):** the D1 split also affects the order of later migrations. #17 owns the device-sync migration, and `sync_inbox.run_id` references `analysis_runs`, so #17 is now blocked by #15 ([#17 comment](https://github.com/PhilRice-Group-N/api-server/issues/17)). The foreign key and the single Alembic chain are kept. The `0004_device_sync` number no longer applies.
