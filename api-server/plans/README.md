@@ -55,5 +55,6 @@ Lightweight technical plans supplementing GitHub Issues for `api-server`.
 | [`026-m1-owner-decision-record.md`](026-m1-owner-decision-record.md) | RECORD OF HUMAN DECISION — M1-D1–D9 (Package L), PD-03/04 M1 portions, TP-1–TP-6, Q-FE-1–3 |
 | [`027-m2-capture-decision-record.md`](027-m2-capture-decision-record.md) | RECORD OF OWNER DECISIONS — M2 capture (api-server#9): PD-03/PD-04/OD-15 M2 portions, OD-08, GV-B01, pilot rule, OD-B01 M2 subset (provisional); L1 and frontend agreement pending |
 | [`028-be-m2-02-blob-storage-implementation-plan.md`](028-be-m2-02-blob-storage-implementation-plan.md) | IMPLEMENTED AND MERGED — BE-M2-02 (api-server#10): S1–S4, A1 (provisional; frontend agreement owner-reported), A2, delivery D, review corrections D14–D18; PRs #39, #40 |
+| [`029-be-m2-03-pair-ingestion-implementation-plan.md`](029-be-m2-03-pair-ingestion-implementation-plan.md) | IMPLEMENTED AND MERGED; ISSUE OPEN — BE-M2-03 (api-server#11): OD-07, OD-B03, provisional pair routes, fixture-only Capture QC port; PR #45. Genuine GV-AI-01 QC and frontend agreement pending |
 
 Consolidated specifications derived from these plans: [`../architecture/`](../architecture/README.md) and [`../database/`](../database/README.md). Plans remain the historical record and are not rewritten.
