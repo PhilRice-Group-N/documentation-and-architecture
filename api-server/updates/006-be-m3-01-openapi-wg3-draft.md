@@ -9,8 +9,8 @@
 | **Contributor** | Codex, on owner-authorized continuation |
 | **GitHub Issue / PR** | Issue [#12](https://github.com/PhilRice-Group-N/api-server/issues/12), PR [#36](https://github.com/PhilRice-Group-N/api-server/pull/36) |
 | **Branch** | `feat/12-be-m3-01-freeze-v1-openapi-consumer-fixtures` |
-| **Source Commit SHA(s)** | `6c0bbca`, `2d6523d`, `90457c4`, `835dc48`, `8c01cd2`, `049f316`, `4c34dff` |
-| **Final Head SHA** | `4c34dff` |
+| **Source Commit SHA(s)** | `6c0bbca`, `2d6523d`, `90457c4`, `835dc48`, `8c01cd2`, `049f316`, `4c34dff`, `e28725e` |
+| **Final Head SHA** | `e28725e` |
 | **Merge SHA** | Not merged; PR #36 remains open |
 | **Review Evidence** | Owner supplied the review findings and authorized this continuation; independent review is pending on PR #36 |
 | **Post-merge Verification** | Not applicable |
@@ -25,7 +25,7 @@ This revision completes the provisional OpenAPI consumer draft and its WG-3 fixt
 ## Technical Implementation Changes
 
 - Rebased work includes merged PR #35 (`11521db`) and retains the original PR #36 commit SHAs listed above. Removed the OpenAPI exporter’s fabricated `HTTPBearer` fallback and verify exported security and role metadata against router dependencies. Approved `/v1/auth/me` and `/v1/users*` operations use the M1 `ErrorEnvelope`, including an explicit `422` override. `/v1/health` is marked executable.
-- Updated all six kernel enum vocabularies and validated the blueprint §3 golden case. Corrected the run discriminator to `job_status`; `RunFailed.published_run_id` and `fallback_used` are tagged proposed additions.
+- Updated all six kernel enum vocabularies and validated the provisional golden derived from blueprint §3. Corrected the run discriminator to `job_status`; `RunFailed.published_run_id` and `fallback_used` are tagged proposed additions.
 - Added explicit request/response schemas for the WG-3 session, pair upload, sweep, export, blinded task, evaluator submission, edge sync, benchmark, and run-list query examples. The query DTO is associated with proposed `GET /v1/runs` (OD-B01).
 - `POST /v1/sessions` now documents human or device credentials. The device path is scoped to its own `device_id`, following `api-design.md` §7 and the blueprint.
 - Replaced the damaged cultivar text with UTF-8 text and restricted digest-vector numeric payloads to integers pending a shared RFC 8785 canonicalizer, as recorded under `[CX-R05]` in `edge-integration.md` and in the consumer handoff.
