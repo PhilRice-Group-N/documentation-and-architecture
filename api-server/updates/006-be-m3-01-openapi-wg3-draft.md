@@ -9,8 +9,8 @@
 | **Contributor** | Codex, on owner-authorized continuation |
 | **GitHub Issue / PR** | Issue [#12](https://github.com/PhilRice-Group-N/api-server/issues/12), PR [#36](https://github.com/PhilRice-Group-N/api-server/pull/36) |
 | **Branch** | `feat/12-be-m3-01-freeze-v1-openapi-consumer-fixtures` |
-| **Source Commit SHA(s)** | `6c0bbca`, `2d6523d`, `90457c4`, `835dc48`, `8c01cd2`, `049f316`, `4c34dff`, `e28725e`, `7dd6409`, `0be6bb5`, `5086778` |
-| **Final Head SHA** | `5086778` |
+| **Source Commit SHA(s)** | `6c0bbca`, `2d6523d`, `90457c4`, `835dc48`, `8c01cd2`, `049f316`, `4c34dff`, `e28725e`, `7dd6409`, `0be6bb5`, `5086778`, `d7441a1`, `0f117be` |
+| **Final Head SHA** | `0f117be` |
 | **Merge SHA** | Not merged; PR #36 remains open |
 | **Review Evidence** | Owner supplied the review findings and authorized this continuation; independent review is pending on PR #36 |
 | **Post-merge Verification** | Not applicable |
@@ -20,7 +20,7 @@
 
 ## Summary of Changes
 
-This revision completes the provisional OpenAPI consumer draft and its WG-3 fixtures for PR #36, then refreshes the artifact against the newer `main` containing PR #41. The artifact preserves raw FastAPI security and separates live operations from proposed WG-3 catalog entries. Issue #12, the WG-3 route inventory, and these wire contracts remain `status: proposed`; this work does not freeze the API or pass Gate 0.
+This revision completes the provisional OpenAPI consumer draft and its WG-3 fixtures for PR #36, then refreshes the artifact against current `main`. The artifact preserves raw FastAPI security and separates live operations from proposed WG-3 catalog entries. Issue #12, the WG-3 route inventory, and these wire contracts remain `status: proposed`; this work does not freeze the API or pass Gate 0.
 
 ## Technical Implementation Changes
 
@@ -28,7 +28,8 @@ This revision completes the provisional OpenAPI consumer draft and its WG-3 fixt
 - Updated all six kernel enum vocabularies and validated the provisional golden derived from blueprint §3. Corrected the run discriminator to `job_status`; `RunFailed.published_run_id` and `fallback_used` are tagged proposed additions.
 - Added explicit request/response schemas for the WG-3 session, pair upload, sweep, export, blinded task, evaluator submission, edge sync, benchmark, and run-list query examples. The query DTO is associated with proposed `GET /v1/runs` (OD-B01).
 - The WG-3 catalog proposes human or device credentials for `POST /v1/sessions`, scoped to the device's own `device_id` as described by `api-design.md` §7 and the blueprint. The live operation from the updated `main` currently documents its actual HTTPBearer requirement; device authentication remains a proposal and is not claimed as implemented.
-- After PR #41 added live capture routes on `main`, regenerated `openapi/v1.json` to include the current executable operations and kept their `approved-foundation` status separate from draft catalog entries. The exporter now marks live operations executable.
+- PR #38 (Issue #9) added the live capture routes. PR #41 (Issue #8) added the Supabase Auth adapter. After merging current `main` (through PR #46), regenerated `openapi/v1.json`; live `/v1/health` remains `approved-foundation`, M1 identity routes remain `approved-m1-identity`, and other live routes are `implemented-provisional`. The exporter skips WG-3 consumer examples on executable operations; the session draft example remains in the WG-3 catalog.
+- Resolved the `requirements-dev.lock` merge conflict by preserving the `python-multipart` pin from current `main` and the JSON Schema validator dependency required by this draft.
 - Replaced the damaged cultivar text with UTF-8 text and restricted digest-vector numeric payloads to integers pending a shared RFC 8785 canonicalizer, as recorded under `[CX-R05]` in `edge-integration.md` and in the consumer handoff.
 - Updated the ADR-007 description: documentation-and-architecture PR #15 is merged while ADR-007 remains proposed.
 
@@ -41,8 +42,8 @@ This revision completes the provisional OpenAPI consumer draft and its WG-3 fixt
 ## Testing Results
 
 - **Environment:** Python 3.12.10, pytest 8.4.2, Windows local development environment.
-- **Commands / Suites Run:** `ruff check .`; `ruff format --check .`; `python -m scripts.export_openapi --check`; `git diff --check`; `pytest tests/test_openapi_export.py`.
-- **Observed Outcome:** Ruff passed; formatting check passed (108 files); OpenAPI artifact freshness and diff whitespace checks passed. `pytest tests/test_openapi_export.py`: **9 passed**, with one Starlette/httpx deprecation warning. GitHub push and pull-request CI both passed at `5086778`: lint-and-test reported **799 passed, 37 warnings**, and Docker build passed in both runs (4/4 checks per run).
+- **Commands / Suites Run:** `python -m scripts.export_openapi`; `python scripts/export_openapi.py --check`; `ruff check .`; `ruff format --check .`; `git diff --check`; `pytest tests/test_openapi_export.py`.
+- **Observed Outcome:** On the merged current-main tree, exporter freshness passed; Ruff passed; formatting check passed (122 files); diff whitespace check passed. `pytest tests/test_openapi_export.py`: **9 passed**, with one Starlette/httpx deprecation warning. GitHub CI had passed at the prior head `5086778` (799 passed, 37 warnings; Docker build passed for push and pull request). CI for `0f117be` was not yet complete when this update was written. PostgreSQL checks were not run locally.
 - **Evidence Class:** Software Fixtures.
 
 ## Known Issues
