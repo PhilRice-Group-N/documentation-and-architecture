@@ -33,7 +33,7 @@ The same code runs in three places, chosen only by configuration:
 | `GV_AUTH_JWKS_STALE_GRACE_SECONDS` | **Proposed (M1, [`022` §10](../plans/022-m1-identity-design-reconciliation.md#10-jwt-verification-gv-c05-final-proposal), TP-1):** max seconds cached JWKS stays usable when refresh fails; default `1800`, range `0–1800` (`0` = fresh-only) | No | proposed (M1) |
 | `GV_DEVICE_SECRET_PEPPER` | HMAC key for device secrets | **Yes** | placeholder |
 | `GV_CORS_ALLOWED_ORIGINS` | Explicit list | No | ✔ |
-| `GV_MAX_UPLOAD_BYTES`, `GV_MAX_IMAGE_PIXELS`, `GV_ACCEPTED_MEDIA_TYPES` | Upload limits (OD-07 pending) | No | later |
+| `GV_MAX_UPLOAD_BYTES` (52,428,800), `GV_MAX_IMAGE_PIXELS` (40,000,000) | Upload limits (OD-07 approved on api-server#11; implemented in #45, [`029`](../plans/029-be-m2-03-pair-ingestion-implementation-plan.md)). Accepted formats are fixed in code per OD-07; `GV_ACCEPTED_MEDIA_TYPES` was not added | No | M2 |
 | `GV_LEASE_TTL_SECONDS` (120), `GV_HEARTBEAT_SECONDS` (40; ≤ TTL/3), `GV_POLL_SECONDS` (2), `GV_MAX_ATTEMPTS` (3), `GV_RETRY_BACKOFF_SECONDS` (10; × 2^(attempt−1)) | Job queue / worker (OD-B06 approved as configurable defaults, re-measured at Gate 1; api-server#13, [`030`](../plans/030-be-m3-02-durable-job-queue-implementation-plan.md)) | No | M3 (#46) |
 | `GV_EXECUTION_HARDWARE_PROFILE` | Hardware profile written to runs by this worker (`inference_location` is fixed on the job, not here) | No | later |
 | `GV_LOG_LEVEL` | Logging | No | ✔ |
