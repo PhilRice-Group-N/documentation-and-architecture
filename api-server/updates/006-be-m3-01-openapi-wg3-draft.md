@@ -42,13 +42,13 @@ This revision completes the provisional OpenAPI consumer draft and its WG-3 fixt
 
 - **Environment:** Python 3.12.10, pytest 8.4.2, Windows local development environment.
 - **Commands / Suites Run:** `ruff check .`; `ruff format --check .`; `python -m scripts.export_openapi --check`; `git diff --check`; `pytest tests/test_openapi_export.py`.
-- **Observed Outcome:** Ruff passed; formatting check passed (108 files); OpenAPI artifact freshness and diff whitespace checks passed. `pytest tests/test_openapi_export.py`: **9 passed**, with one Starlette/httpx deprecation warning. The full GitHub push and pull-request CI runs for `5086778` are pending at the time of this update.
+- **Observed Outcome:** Ruff passed; formatting check passed (108 files); OpenAPI artifact freshness and diff whitespace checks passed. `pytest tests/test_openapi_export.py`: **9 passed**, with one Starlette/httpx deprecation warning. GitHub push and pull-request CI both passed at `5086778`: lint-and-test reported **799 passed, 37 warnings**, and Docker build passed in both runs (4/4 checks per run).
 - **Evidence Class:** Software Fixtures.
 
 ## Known Issues
 
 - PostgreSQL acceptance checks were skipped; no PostgreSQL result is claimed.
-- A local combined run of exporter and M1 conformance tests reported 60 passed, 35 skipped, and one vendored README hash mismatch caused by Windows checkout line endings. The full local suite was interrupted after additional platform-sensitive database/storage failures; GitHub Linux CI is the authoritative full-suite run and is pending.
+- A local combined run of exporter and M1 conformance tests reported 60 passed, 35 skipped, and one vendored README hash mismatch caused by Windows checkout line endings. The local Windows full suite was interrupted after platform-sensitive database/storage failures; both authoritative GitHub Linux CI runs passed.
 - Contracts for the 11 canonical WG-3 routes and the OD-B01 run list remain provisional. Consumer integration, core-release alignment, and owner sign-off are still required for Gate 0.
 - Float digest canonicalization remains unspecified by the fixture until the shared RFC 8785 core implementation is available.
 
