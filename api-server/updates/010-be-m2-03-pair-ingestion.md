@@ -1,5 +1,7 @@
 # Development Update — BE-M2-03 Pair Ingestion with the Capture QC Port and Replay Provenance
 
+> Historical record of PR #45 as of 2026-12-08. Genuine QC integration and the later owner-directed #11 closure are recorded in [update 012](012-be-m2-03-genuine-capture-qc.md).
+
 ## Metadata
 
 | Field | Value |

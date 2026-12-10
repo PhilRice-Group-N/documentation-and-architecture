@@ -35,14 +35,14 @@ Every `/v1` route: the canonical ones from the blueprint, the proposed additions
 - *Errors:* `404` sample; `422` validation; `409` cultivar mismatch; `403` another creator's `session_id`; `409 immutable_record`; `409 sample_archived` (proposed M2, D7).
 
 **`POST /v1/sessions/{session_id}/pairs`** — Gate 1, P0, `GV-API-01`, BE-OBJ-02
-- *Status:* implemented **provisionally** in api-server#45 ([`029`](../plans/029-be-m2-03-pair-ingestion-implementation-plan.md); frontend agreement outstanding). The implemented contract in `029` §3 supersedes the sketch below where they differ (`manifest` part, optional client hashes, operator session ownership, fixture-only QC until GV-AI-01).
+- *Status:* pair transport implemented provisionally in api-server PR #45 ([`029`](../plans/029-be-m2-03-pair-ingestion-implementation-plan.md)); genuine Capture QC integrated in PR #47 ([update 012](../updates/012-be-m2-03-genuine-capture-qc.md)). Frontend agreement and OpenAPI freeze remain outstanding. The implemented contract in `029` §3 supersedes the sketch below for the `manifest` part, optional client hashes and operator session ownership.
 - *Purpose:* upload one genuine RGB + NIR original pair with telemetry.
 - *Request:* `multipart/form-data`: `rgb` file, `nir` file (optional only to record a missing-NIR capture), `metadata` JSON `{frame_index, captured_at?, pairing_method, camera_telemetry?, source_manifest_sha256?}`.
 - *Response:* `201` `{image_pair_id, rgb_sha256, nir_sha256, qc_status, qc_report}`; `200` with the existing pair if the same `(session_id, frame_index)` and identical hashes are re-uploaded.
 - *Auth:* admin, researcher, operator.
-- *Validation:* content-sniffed media type in the accepted set (OD-07), byte size ≤ `GV_MAX_UPLOAD_BYTES`, pixel dimensions ≤ `GV_MAX_IMAGE_PIXELS`, RGB and NIR dimensions consistent with OD-07 rules, client filenames ignored (path traversal impossible). Capture QC is computed by `grainvision_core` (QC is fast, so it runs inline).
-- *DB:* blobs → `assets` + `image_pairs` in one transaction.
-- *Errors:* `400` unreadable image; `413` too large; `415` media type; `409` frame index reused with different content; `422`.
+- *Validation:* content-sniffed media type in the accepted set (OD-07), byte size ≤ `GV_MAX_UPLOAD_BYTES`, pixel dimensions ≤ `GV_MAX_IMAGE_PIXELS`, RGB and NIR dimensions consistent with OD-07 rules, client filenames ignored. Configured genuine QC calls the pinned core with 8-bit BGR RGB and 8-bit grayscale or BGR NIR, explicit provisional thresholds and bounded concurrency. Missing NIR fails; 16-bit NIR is flagged as unevaluated and non-genuine; replayed JPEG carries `lossy_archival_jpeg`. The fixture stays explicitly non-genuine and is forbidden in production. See [update 012](../updates/012-be-m2-03-genuine-capture-qc.md).
+- *DB:* QC runs before asset registration. Assets are committed first, then the pair row in a separate write scope; a failed pair write can leave orphan assets (S2). A QC exception returns `503 capture_qc_unavailable` before either row is written.
+- *Errors:* `400` unreadable image; `413` too large; `415` media type; `409` frame index reused with different content; `422` validation; `503 capture_qc_unavailable`.
 
 **`POST /v1/runs`** — Gate 1, P0, `GV-API-01`/`02`, BE-OBJ-03
 - *Request:* `{idempotency_key, image_pair_id, model_artifact_id, paradigm, runtime_config, calibration_profile_id?, parent_masks_source_run_id?}`.
