@@ -1,5 +1,7 @@
 # 029 — BE-M2-03 pair ingestion with the Capture QC port and replay provenance: implementation plan (api-server #11)
 
+> Historical plan and PR #45 acceptance record as of 2026-12-08. For genuine QC integration, merged PR #47 and the later owner-directed #11 closure, see [update 012](../updates/012-be-m2-03-genuine-capture-qc.md).
+
 > **Status: IMPLEMENTED AND MERGED; ISSUE OPEN.** Merged in api-server PR [#45](https://github.com/PhilRice-Group-N/api-server/pull/45) (`f12c16a`) after a non-author human approval on the final head.
 > api-server#11 **remains open**: its acceptance criterion "real approved pair with GV-AI-01" needs genuine Capture QC. **Fixture QC is not QC evidence.**
 > Both routes are **provisional**: frontend lead agreement is outstanding (§6), and the OpenAPI contract is frozen only in #12.
