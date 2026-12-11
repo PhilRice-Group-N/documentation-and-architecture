@@ -1,66 +1,75 @@
-# Development Update — BE-M3-01 OpenAPI and WG-3 Consumer Draft
+# Development Update — BE-M3-01 OpenAPI and WG-3 Consumer Draft (consolidated, PRs #36 and #48)
 
 ## Metadata
 
 | Field | Value |
 |---|---|
-| **Date** | 2026-12-08 |
+| **Date** | 2026-12-08 (PR #36); consolidated 2026-12-11 (PR #48) |
 | **Source Repository** | `PhilRice-Group-N/api-server` |
-| **Contributor** | Codex, on owner-authorized continuation |
-| **GitHub Issue / PR** | Issue [#12](https://github.com/PhilRice-Group-N/api-server/issues/12), PR [#36](https://github.com/PhilRice-Group-N/api-server/pull/36) |
-| **Branch** | `feat/12-be-m3-01-freeze-v1-openapi-consumer-fixtures` |
-| **Source Commit SHA(s)** | `6c0bbca`, `2d6523d`, `90457c4`, `835dc48`, `8c01cd2`, `049f316`, `4c34dff`, `e28725e`, `7dd6409`, `0be6bb5`, `5086778`, `d7441a1`, `0f117be` |
-| **Final Head SHA** | `0f117be` |
-| **Merge SHA** | Not merged; PR #36 remains open |
-| **Review Evidence** | Owner supplied the review findings and authorized this continuation; independent review is pending on PR #36 |
-| **Post-merge Verification** | Not applicable |
-| **Related Blueprint Objective** | BE-OBJ-02 and BE-OBJ-03; contract vocabulary from blueprint `4cc303d` |
-| **Related GV Task** | GV-API-01 and GV-API-02, WG-3 / BE-M3-01 |
-| **Status** | Self-validated |
+| **Contributor** | Codex (implementation); Claude (planning, AI technical review); owner-authorized |
+| **GitHub Issue / PR** | Issue [#12](https://github.com/PhilRice-Group-N/api-server/issues/12); PR [#36](https://github.com/PhilRice-Group-N/api-server/pull/36), PR [#48](https://github.com/PhilRice-Group-N/api-server/pull/48) |
+| **Source Commit SHA(s)** | PR #36: `6c0bbca` … `0f117be`, `cabf50d` (final head). PR #48: `4b80210`, `b40e339` (final head) |
+| **Merge SHA** | PR #36 → `270cf94` (2026-12-10). PR #48 → `15d56e8` (2026-12-11) |
+| **Review Evidence** | Human: `everything73211` approved [PR #36](https://github.com/PhilRice-Group-N/api-server/pull/36) and merged it. On [PR #48](https://github.com/PhilRice-Group-N/api-server/pull/48) they requested changes ([one P2 finding](https://github.com/PhilRice-Group-N/api-server/pull/48#pullrequestreview-6294058733)), then approved `b40e339` and merged it. AI technical review (not human approval): one independent audit of `4b80210`, APPROVE |
+| **Post-merge Verification** | `main` CI at `270cf94`: success. `main` CI at `15d56e8`: see Testing Results |
+| **Related Blueprint Objective** | BE-OBJ-01; DO-3.1, DO-3.3, DO-3.4; blueprint `4cc303d` |
+| **Related GV Task** | GV-ARCH-03; BE-M3-01 / WG-3 |
+| **Status** | Backend implementation complete; **contract provisional, not frozen**; Gate 0 not passed |
 
 ## Summary of Changes
 
-This revision completes the provisional OpenAPI consumer draft and its WG-3 fixtures for PR #36, then refreshes the artifact against current `main`. The artifact preserves raw FastAPI security and separates live operations from proposed WG-3 catalog entries. Issue #12, the WG-3 route inventory, and these wire contracts remain `status: proposed`; this work does not freeze the API or pass Gate 0.
+PR #36 delivered the pinned provisional `openapi/v1.json` (`v1-draft/0.2.0`) and the WG-3 fixtures. PR #48 completed the remaining backend deliverables: the shared capture fixture suite, embedded creator display names, the M1 fixture clarifications, and the republished OpenAPI `v1-draft/0.3.0`. Every wire contract remains `status: proposed`. Neither PR freezes `/v1` or passes Gate 0.
+
+## Owner decisions applied (PR #48)
+
+| ID | Decision |
+|---|---|
+| OD-1 | Dashboard uploads keep `capture_source: "dataset_replay"`. Each pair requires a `manifest` file and `source_manifest_sha256`. No `web_upload` source was added. |
+| OD-2 | Region/station is out of scope for #12. No field was added. |
+| OD-3 | `SampleResponse` and `SessionResponse` include `created_by_display_name` (`null` for device-created sessions). No new route or role grant; `/v1/users` stays admin-only. |
+| OD-4 | `m1-identity/0.4.0-proposed`, which applies the clarifications from [PR #22](https://github.com/PhilRice-Group-N/documentation-and-architecture/pull/22): the outer `message` is illustrative, timestamps allow 0–6 fractional digits, and cursors are opaque. |
+| OD-5 | OpenAPI `v1-draft/0.3.0`, "Not frozen; Gate 0 has not passed." |
 
 ## Technical Implementation Changes
 
-- Rebased work includes merged PR #35 (`11521db`) and retains the original PR #36 commit SHAs listed above. Removed the OpenAPI exporter’s fabricated `HTTPBearer` fallback and verify exported security and role metadata against router dependencies. Approved `/v1/auth/me` and `/v1/users*` operations use the M1 `ErrorEnvelope`, including an explicit `422` override. `/v1/health` is marked executable.
-- Updated all six kernel enum vocabularies and validated the provisional golden derived from blueprint §3. Corrected the run discriminator to `job_status`; `RunFailed.published_run_id` and `fallback_used` are tagged proposed additions.
-- Added explicit request/response schemas for the WG-3 session, pair upload, sweep, export, blinded task, evaluator submission, edge sync, benchmark, and run-list query examples. The query DTO is associated with proposed `GET /v1/runs` (OD-B01).
-- The WG-3 catalog proposes human or device credentials for `POST /v1/sessions`, scoped to the device's own `device_id` as described by `api-design.md` §7 and the blueprint. The live operation from the updated `main` currently documents its actual HTTPBearer requirement; device authentication remains a proposal and is not claimed as implemented.
-- PR #38 (Issue #9) added the live capture routes. PR #41 (Issue #8) added the Supabase Auth adapter. After merging current `main` (through PR #46), regenerated `openapi/v1.json`; live `/v1/health` remains `approved-foundation`, M1 identity routes remain `approved-m1-identity`, and other live routes are `implemented-provisional`. The exporter skips WG-3 consumer examples on executable operations; the session draft example remains in the WG-3 catalog.
-- Resolved the `requirements-dev.lock` merge conflict by preserving the `python-multipart` pin from current `main` and the JSON Schema validator dependency required by this draft.
-- Replaced the damaged cultivar text with UTF-8 text and restricted digest-vector numeric payloads to integers pending a shared RFC 8785 canonicalizer, as recorded under `[CX-R05]` in `edge-integration.md` and in the consumer handoff.
-- Updated the ADR-007 description: documentation-and-architecture PR #15 is merged while ADR-007 remains proposed.
-
-## Integration Impact
-
-- **Affected Repositories:** `api-server`; consumer review is relevant to `web-dashboard`, `edge-client`, `ai-model`, and `qa`.
-- **Contract / Interface Changes:** `openapi/v1.json` reflects live operations on the updated `main` plus WG-3 draft catalog and schemas. Kernel enums match `project-blueprint` `4cc303d`, `docs/reference/contracts.md`. Draft fixtures remain proposals and do not approve changes to live operations.
-- **Required Action by Other Developers:** Consumers may validate generation against proposed examples but should treat them as provisional. Keep the integer-only digest-vector rule until the released core provides a shared RFC 8785 implementation; review device-owned-session scope and run-list filters before any freeze.
+- **PR #36:** the exporter verifies security and role metadata against router dependencies. It adds M1 `ErrorEnvelope` overrides, kernel enum vocabularies, a synthetic 48-field golden kept separate from projections, the `job_status` run discriminator, and WG-3 request/response schemas. Its final fixes added durable edge sync receipts, the canonical sync digest, paginated kernel summaries, and integer-only digest vectors (`[CX-R05]`).
+- **PR #48:**
+  - `app/repositories/capture.py` reads samples and sessions with an outer join to `users`.
+  - `tests/contracts/capture-v1/` (`capture-v1/0.1.0-proposed`) adds 19 fixtures with a SHA-256 manifest, replayed against live routes by `tests/test_capture_contract_conformance.py`. Auth runs before body validation. Fixture QC is never `passed`.
+  - The `b40e339` correction makes `pair-other-principal-403` send valid multipart as another operator, so only the session ownership check returns `403 forbidden`. The owner's identical upload then returns `201`.
+- `docs/contracts/v1-consumer-handoff.md` documents the dashboard upload flow, the display-name field, the absence of region, and the freeze prerequisites still unmet.
+- No Alembic migration, new endpoint, settings change, or hosted Supabase operation.
 
 ## Testing Results
 
-- **Environment:** Python 3.12.10, pytest 8.4.2, Windows local development environment.
-- **Commands / Suites Run:** `python -m scripts.export_openapi`; `python scripts/export_openapi.py --check`; `ruff check .`; `ruff format --check .`; `git diff --check`; `pytest tests/test_openapi_export.py`.
-- **Observed Outcome:** On the merged current-main tree, exporter freshness passed; Ruff passed; formatting check passed (122 files); diff whitespace check passed. `pytest tests/test_openapi_export.py`: **9 passed**, with one Starlette/httpx deprecation warning. GitHub CI had passed at the prior head `5086778` (799 passed, 37 warnings; Docker build passed for push and pull request). CI for `0f117be` was not yet complete when this update was written. PostgreSQL checks were not run locally.
-- **Evidence Class:** Software Fixtures.
+- **PR #36:** exact-head CI passed at `cabf50d` (push 844 passed; PR 852 passed; both Docker builds). Post-merge `main` CI at `270cf94` succeeded.
+- **PR #48:**
+  - Implementer SQLite full suite at `4b80210`: 669 passed, 1 skipped, 222 PostgreSQL cases deselected. Ruff, format, `export_openapi --check` and `git diff --check` passed.
+  - The audit rerun of the targeted tests passed 82 (SQLite).
+  - Focused tests after the fix at `b40e339`: 23 passed. A mutation check that disabled the ownership rule made the case fail.
+  - PR CI at `b40e339`: `lint-and-test` passed (PostgreSQL 17; **891 passed, 1 skipped**) and `docker-build` passed.
+- **PostgreSQL:** local PostgreSQL was unavailable. PostgreSQL results come from GitHub CI only.
+- **Evidence class:** Software Fixtures.
 
-## Known Issues
+## Closure criteria (owner-revised)
 
-- PostgreSQL acceptance checks were skipped; no PostgreSQL result is claimed.
-- A local combined run of exporter and M1 conformance tests reported 60 passed, 35 skipped, and one vendored README hash mismatch caused by Windows checkout line endings. The local Windows full suite was interrupted after platform-sensitive database/storage failures; both authoritative GitHub Linux CI runs passed.
-- Contracts for the 11 canonical WG-3 routes and the OD-B01 run list remain provisional. Consumer integration, core-release alignment, and owner sign-off are still required for Gate 0.
-- Float digest canonicalization remains unspecified by the fixture until the shared RFC 8785 core implementation is available.
+The owner closed #12 as **backend implementation complete** under revised criteria:
 
-## Remaining Work
+- Separate FE/Edge/AI/QA agreements are not backend closure gates.
+- Human code review by `everything73211` is required. It was given on PRs #36 and #48.
+- The contract stays provisional wherever the formal freeze requirements remain unmet.
 
-- Complete independent review and required owner approval for PR #36. No route freeze or Gate 0 pass is claimed.
-- After PR #36 is merged, record the merge SHA and any post-merge verification in this update.
+## Known Issues / Outstanding Freeze Requirements (not waived)
+
+- GV-ARCH-02 / `grainvision_core` release alignment for scientific DTOs (kernel, sweep, export).
+- Approved OD-B01 and the relevant wire decisions.
+- FE/Edge/AI/QA contract agreement.
+- ADR-007 confirmations, D6 M1 route freeze, final `m1-identity` publication, and ADR-007 §8 document updates.
+- Owner freeze sign-off and Gate 0 evidence (a separate decision).
+- Region/station (OD-2) and a dedicated web-upload source (OD-1(b)) remain unrequested future proposals.
 
 ## Related Architecture Documents
 
-- [`api-design.md` §7 and §11](../architecture/api-design.md)
-- [`edge-integration.md`](../architecture/edge-integration.md) `[CX-R05]`
+- [`api-design.md` §7 and §11](../architecture/api-design.md); [`edge-integration.md`](../architecture/edge-integration.md) `[CX-R05]`
 - Blueprint [`docs/reference/contracts.md`](https://github.com/PhilRice-Group-N/project-blueprint/blob/4cc303d/docs/reference/contracts.md) at `4cc303d`
-- Technical Record 004, WG-3; Issue [#12](https://github.com/PhilRice-Group-N/api-server/issues/12); PR [#36](https://github.com/PhilRice-Group-N/api-server/pull/36)
+- Technical Record 004, WG-3; Issue [#12](https://github.com/PhilRice-Group-N/api-server/issues/12)
