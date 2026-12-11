@@ -26,8 +26,9 @@ The schema is built in small numbered steps. Each step only references tables fr
 | **M0** | `0000_baseline` | none (0) | Alembic version table only | Category A (`plans/008` §3) | **Authorized for WG-1 (local only)** |
 | **M1** | `0001_identity` | 2 (`users`, `audit_events`) or 3 (+ `account_provisioning` if D4 selects P) | [022 §6.4](../plans/022-m1-identity-design-reconciliation.md#64-upgrade-and-downgrade): verify pre-provisioned `gv_runtime`, create `gv`, grant target-database ACL/RLS and health read, add triggers on both engines. Cluster operator provisions roles outside Alembic | M1-D1–D9 | Proposed |
 | **M2** | `0002_capture` | `devices`, `cultivars`, `samples`, `assets`, `capture_sessions`, `image_pairs` (6) | Append-only/transition triggers; revoke + RLS | PD-03, OD-08, OD-15 (PCH-15/16) | Proposed |
-| **M3** | `0003_analysis` | `calibration_profiles`, `model_artifacts`, `job_queue`, `job_attempts`, `analysis_runs`, `predicted_instances`, `kernel_measurements`, `run_seals` (8) | Scientific `CHECK`s, seal triggers, lease columns | OD-03, OD-04, OD-05, OD-14, OD-15 (PCH-13/14); `gv-kernel-v1.0` frozen (`GV-ARCH-02`) | Proposed |
-| **M4** | `0004_device_sync` | `device_credentials`, `sync_inbox`, `sync_conflicts` (3) | Triggers; revoke + RLS | OD-16, OD-17 | Proposed |
+| **M3** | `0003_analysis` | `calibration_profiles`, `model_artifacts` (provisional columns), `job_queue`, `job_attempts` (4) | PD-04 triggers both engines; lease/attempt `CHECK`s; revoke + least-privilege grants | D1–D7 on api-server#13 ([`030`](../plans/030-be-m3-02-durable-job-queue-implementation-plan.md)): OD-B06, OD-13, PD-04/OD-15 (PCH-14/16) M3 portions; L1 agreement on `model_artifacts` outstanding | **Implemented and merged** (api-server #46); not applied to hosted |
+| **M3** (results) | assigned when #15 is dispatched | `analysis_runs`, `predicted_instances`, `kernel_measurements`, `run_seals` (4) | Scientific `CHECK`s, seal triggers | OD-03, OD-04, OD-05, OD-14, OD-15 (PCH-13); `gv-kernel-v1.0` frozen (`GV-ARCH-02`); owned by BE-M3-04 (#15) | Proposed (moved out of `0003` by D1) |
+| **M4** | device sync (number follows the M3 results migration, D1; api-server#17 is blocked by #15 because `sync_inbox.run_id` references `analysis_runs`) | `device_credentials`, `sync_inbox`, `sync_conflicts` (3) | Triggers; revoke + RLS | OD-16, OD-17 | Proposed |
 | M5 | `0101_evaluation` | `evaluators`, `evaluator_assignments`, `reference_kernels`, `evaluator_submissions`, `adjudications`, `adjudication_inputs`, `instance_reference_matches` (7) | Blinding-related constraints | OD-09, OD-18, OD-B05 (adviser) | Proposed, Gate 3A |
 | M6 | `0102_benchmarks` | `dataset_versions`, `evaluation_reports`, `evaluation_metrics` (3) | — | Report format from `ai-model` | Proposed, Gate 3A |
 
@@ -41,7 +42,7 @@ The schema is built in small numbered steps. Each step only references tables fr
 flowchart LR
     M0["M0 baseline\n(no tables)"] --> M1["M1 identity (proposed)\n2 or 3 tables in schema gv\n+ gv_runtime role, RLS policies, revokes"]
     M1 --> M2["M2 capture\n6 tables"]
-    M2 --> M3["M3 analysis\n8 tables"]
+    M2 --> M3["M3 analysis\n0003: 4 queue tables + results migration: 4 tables"]
     M2 --> M4["M4 device and sync\n3 tables"]
     M3 --> M4
     M3 --> M5["M5 evaluation\n7 tables (Gate 3A)"]

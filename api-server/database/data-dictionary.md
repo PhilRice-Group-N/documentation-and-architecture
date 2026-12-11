@@ -145,7 +145,7 @@ Each table lists: purpose, owner, objectives/tasks, columns, keys, constraints, 
 |---|---|---|---|
 | `id` | Uuid | No | PK (`sample_id` in contracts) |
 | `sample_code` | Text | No | UK; the physical label on the bag |
-| `cultivar_id` | Uuid | Yes | FK `cultivars`; `NULL` = untagged pilot sample (contracts field 6) |
+| `cultivar_id` | Uuid | Yes | FK `cultivars`; `NULL` = untagged pilot sample (contracts field 6). `CHECK (is_pilot OR cultivar_id IS NOT NULL)` ([`027`](../plans/027-m2-capture-decision-record.md) D6) |
 | `is_pilot` | Boolean | No | Pilot vs research-qualified material |
 | `provenance_note` | Text | Yes | Free-text origin (OD-12 may replace with structured fields) |
 | `created_by_user_id` | Uuid | No | FK `users` |
@@ -186,7 +186,7 @@ Each table lists: purpose, owner, objectives/tasks, columns, keys, constraints, 
 | `capture_source` | Text | No | `CHECK IN ('dataset_replay','legacy_rpi_noir','pi5_conveyor_v2')` (contracts field 8) |
 | `operator_user_id` | Uuid | Yes | FK `users`; descriptive (who operated the capture) |
 | `created_by_user_id` | Uuid | Yes | FK `users`; authenticated creator when registered by staff `[CX-R07]` |
-| `created_by_device_id` | Uuid | Yes | FK `devices`; authenticated creator when registered by a device (online or via sync). `CHECK ((created_by_user_id IS NULL) <> (created_by_device_id IS NULL))`; `CHECK (created_by_device_id IS NULL OR created_by_device_id = device_id)` |
+| `created_by_device_id` | Uuid | Yes | FK `devices`; authenticated creator when registered by a device (online or via sync). `CHECK ((created_by_user_id IS NULL) <> (created_by_device_id IS NULL))`; `CHECK (created_by_device_id IS NULL OR (device_id IS NOT NULL AND created_by_device_id = device_id))`. The `device_id IS NOT NULL` term is the GV-B01 correction ([`027`](../plans/027-m2-capture-decision-record.md) D5); without it a `NULL` `device_id` made the comparison unknown, so the check passed |
 | `started_at` | DateTime | No | |
 | `notes` | Text | Yes | |
 | `created_at` | DateTime | No | |

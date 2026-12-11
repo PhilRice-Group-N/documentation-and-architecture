@@ -60,7 +60,7 @@ Status values: **Open** → **Correction in progress** → **Correction drafted*
 
 | ID · sev. | Affected | Responsible | Required correction | Acceptance criteria | Status |
 |---|---|---|---|---|---|
-| **GV-B01** · MAJOR (013); residual of CX-R07 | 002 §7.C, `data-dictionary.md` §7.C `capture_sessions` | Claude (spec), then AGY | Add an explicit `CHECK (created_by_device_id IS NULL OR (device_id IS NOT NULL AND device_id = created_by_device_id))` presence requirement | Both engines reject NULL and mismatched device IDs for device-created sessions; staff replay allowed; staff and second-device access denied | Open: deferred to the M2 design revision; does not block M1 |
+| **GV-B01** · MAJOR (013); residual of CX-R07 | 002 §7.C, `data-dictionary.md` §7.C `capture_sessions` | Claude (spec), then AGY | Add an explicit `CHECK (created_by_device_id IS NULL OR (device_id IS NOT NULL AND device_id = created_by_device_id))` presence requirement | Both engines reject NULL and mismatched device IDs for device-created sessions; staff replay allowed; staff and second-device access denied | Resolved in the M2 design ([`027`](027-m2-capture-decision-record.md) D5); implemented as `ck_capture_sessions_device_creator` in api-server#38 (`0002_capture`) |
 
 ### D. Must fix before M3
 

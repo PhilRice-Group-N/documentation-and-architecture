@@ -15,6 +15,14 @@ Technical documentation, hardware documentation, feature plans, and development 
 | [`plans/`](plans/README.md) | Edge software and hardware integration implementation plans | [`implementation-plan.md`](../templates/implementation-plan.md) |
 | [`updates/`](updates/README.md) | Commit-linked development updates for meaningful edge changes | [`development-update.md`](../templates/development-update.md) |
 
+## Records
+
+| ID | Plan | Development update | Status |
+|---|---|---|---|
+| `EDGE-UI-01` (#1) | [001 — kiosk UI first plan](plans/001-edge-ui-01-kiosk-ui-first-plan.md) | [001 — kiosk UI Phase 1](updates/001-edge-ui-01-kiosk-ui-phase-1.md) | Merged (PR #2) |
+| `EDGE-M1-01` (#4) | [002 — local service scaffold](plans/002-edge-m1-01-local-service-scaffold.md) | [002 — local service scaffold and `/local` v0.1.0](updates/002-edge-m1-01-local-service-scaffold.md) | Merged (PR #21); `/local` v0.1.0 accepted |
+| `EDGE-UI-02` (#3) | [003 — kiosk visual refinement](plans/003-edge-ui-02-kiosk-visual-refinement.md) | [003 — kiosk UI Phase 2 visual refinement](updates/003-edge-ui-02-kiosk-visual-refinement.md) | Merged (PR #22) |
+
 ## Cross-Repository Links
 
 - Edge sync and API contracts: [`../shared/contracts/`](../shared/contracts/README.md)

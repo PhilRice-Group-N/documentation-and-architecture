@@ -22,7 +22,7 @@ The same code runs in three places, chosen only by configuration:
 | `GV_DATABASE_URL` | `postgresql+psycopg://…` or `sqlite:///…` | Yes (contains password) | ✔ |
 | `GV_DATABASE_MIGRATION_URL` | Optional separate URL for Alembic (`postgres` role on Supabase) | Yes | ✔ (optional) |
 | `GV_BLOB_BACKEND` | `local_fs` or `supabase_storage` | No | ✔ (`local_fs` only) |
-| `GV_BLOB_ROOT` | Local content-addressed store root | No | ✔ |
+| `GV_BLOB_ROOT` | Local content-addressed store root. Used since api-server#39: the root must exist; the store creates `staging/` and `sha256/`; compose mounts the named volume `gv-api-blobs` at `/app/var/blobs`; readiness is reported as `blob_store_ready` in `/v1/health` ([`028`](../plans/028-be-m2-02-blob-storage-implementation-plan.md)) | No | ✔ |
 | `GV_SUPABASE_URL` | `https://<project-ref>.supabase.co` | No | placeholder |
 | `GV_SUPABASE_SECRET_KEY` | Server-only secret key (Auth admin, Storage) | **Yes** | placeholder |
 | `GV_SUPABASE_STORAGE_BUCKET` | `gv-assets` | No | placeholder |
@@ -33,8 +33,10 @@ The same code runs in three places, chosen only by configuration:
 | `GV_AUTH_JWKS_STALE_GRACE_SECONDS` | **Proposed (M1, [`022` §10](../plans/022-m1-identity-design-reconciliation.md#10-jwt-verification-gv-c05-final-proposal), TP-1):** max seconds cached JWKS stays usable when refresh fails; default `1800`, range `0–1800` (`0` = fresh-only) | No | proposed (M1) |
 | `GV_DEVICE_SECRET_PEPPER` | HMAC key for device secrets | **Yes** | placeholder |
 | `GV_CORS_ALLOWED_ORIGINS` | Explicit list | No | ✔ |
-| `GV_MAX_UPLOAD_BYTES`, `GV_MAX_IMAGE_PIXELS`, `GV_ACCEPTED_MEDIA_TYPES` | Upload limits (OD-07 pending) | No | later |
-| `GV_LEASE_TTL_SECONDS`, `GV_HEARTBEAT_SECONDS`, `GV_POLL_SECONDS`, `GV_MAX_ATTEMPTS` | Worker (OD-B06 pending) | No | later |
+| `GV_MAX_UPLOAD_BYTES` (52,428,800), `GV_MAX_IMAGE_PIXELS` (40,000,000) | Upload limits (OD-07 approved on api-server#11; implemented in #45, [`029`](../plans/029-be-m2-03-pair-ingestion-implementation-plan.md)). Accepted formats are fixed in code per OD-07; `GV_ACCEPTED_MEDIA_TYPES` was not added | No | M2 |
+| `GV_CAPTURE_QC_ENGINE` (`fixture` by default, `grainvision_core` for genuine QC) | Selects the QC adapter. Production refuses `fixture`; a configured but unavailable core fails startup. [Update 012](../updates/012-be-m2-03-genuine-capture-qc.md) | No | M2 (#47) |
+| `GV_CAPTURE_QC_MAX_CONCURRENCY` (default 2, minimum 1) | Bounds concurrent genuine core evaluations with a semaphore; 40 MP synthetic pair peak RSS measured at 985,428 KiB. [Update 012](../updates/012-be-m2-03-genuine-capture-qc.md) | No | M2 (#47) |
+| `GV_LEASE_TTL_SECONDS` (120), `GV_HEARTBEAT_SECONDS` (40; ≤ TTL/3), `GV_POLL_SECONDS` (2), `GV_MAX_ATTEMPTS` (3), `GV_RETRY_BACKOFF_SECONDS` (10; × 2^(attempt−1)) | Job queue / worker (OD-B06 approved as configurable defaults, re-measured at Gate 1; api-server#13, [`030`](../plans/030-be-m3-02-durable-job-queue-implementation-plan.md)) | No | M3 (#46) |
 | `GV_EXECUTION_HARDWARE_PROFILE` | Hardware profile written to runs by this worker (`inference_location` is fixed on the job, not here) | No | later |
 | `GV_LOG_LEVEL` | Logging | No | ✔ |
 
