@@ -11,7 +11,7 @@
 | **Source Commit SHA(s)** | PR #36: `6c0bbca` … `0f117be`, `cabf50d` (final head). PR #48: `4b80210`, `b40e339` (final head) |
 | **Merge SHA** | PR #36 → `270cf94` (2026-12-10). PR #48 → `15d56e8` (2026-12-11) |
 | **Review Evidence** | Human: `everything73211` approved [PR #36](https://github.com/PhilRice-Group-N/api-server/pull/36) and merged it. On [PR #48](https://github.com/PhilRice-Group-N/api-server/pull/48) they requested changes ([one P2 finding](https://github.com/PhilRice-Group-N/api-server/pull/48#pullrequestreview-6294058733)), then approved `b40e339` and merged it. AI technical review (not human approval): one independent audit of `4b80210`, APPROVE |
-| **Post-merge Verification** | `main` CI at `270cf94`: success. `main` CI at `15d56e8`: see Testing Results |
+| **Post-merge Verification** | `main` CI at `270cf94`: success. `main` CI at `15d56e8`: success (lint-and-test 891 passed, 1 skipped; docker-build passed) |
 | **Related Blueprint Objective** | BE-OBJ-01; DO-3.1, DO-3.3, DO-3.4; blueprint `4cc303d` |
 | **Related GV Task** | GV-ARCH-03; BE-M3-01 / WG-3 |
 | **Status** | Backend implementation complete; **contract provisional, not frozen**; Gate 0 not passed |
@@ -48,6 +48,7 @@ PR #36 delivered the pinned provisional `openapi/v1.json` (`v1-draft/0.2.0`) and
   - The audit rerun of the targeted tests passed 82 (SQLite).
   - Focused tests after the fix at `b40e339`: 23 passed. A mutation check that disabled the ownership rule made the case fail.
   - PR CI at `b40e339`: `lint-and-test` passed (PostgreSQL 17; **891 passed, 1 skipped**) and `docker-build` passed.
+- **Post-merge `main` CI at `15d56e8`:** success (891 passed, 1 skipped; docker-build passed).
 - **PostgreSQL:** local PostgreSQL was unavailable. PostgreSQL results come from GitHub CI only.
 - **Evidence class:** Software Fixtures.
 
