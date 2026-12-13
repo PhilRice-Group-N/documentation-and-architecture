@@ -82,6 +82,11 @@ docker compose --profile api up -d
 
 ## Open items
 
-- **Hosted device credential:** `scripts/provision_device.py` accepts only local databases, so a hosted credential needs either a reviewed change or an owner decision.
+- **Hosted device credential: resolved by api-server#68 / PR [#69](https://github.com/PhilRice-Group-N/api-server/pull/69)** (merged at `65b27af` by `everything73211`; post-merge CI `49063057156` passed):
+  - `provision_device` takes `--hosted` with a required `--authorization-ref`.
+  - The target must be the session pooler (`*.pooler.supabase.com:5432`) with `verify-full`.
+  - The token is written only to a 0600 `--output` file in a private host directory, from a one-off container run as the operator.
+  - Implemented by Codex `gpt-6-sol` (medium); reviewed by Claude (AI) and by `everything73211`, whose two findings were fixed.
+  - **No hosted credential has been issued yet**; that needs separate owner authorization.
 - **Raspberry Pi:** unreachable during this session; enrollment is pending.
 - **Model and inference:** no approved ONNX artifacts or input pair were available. No hosted job has been submitted.
