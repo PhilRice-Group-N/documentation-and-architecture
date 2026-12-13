@@ -44,11 +44,11 @@ No `/local` path or schema change. Uses the proposed v0.3.0 `sync.status`.
 
 ## Known Issues
 
-Sessions created in the kiosk carry no api-server `sampleId` (field added later by proposed v0.4.0, #13), so their pairs cannot sync. Tracked in [edge-client#36](https://github.com/PhilRice-Group-N/edge-client/issues/36); outside #9's v0.1.0 criteria.
+Sessions created in the kiosk carry no api-server `sampleId` (field added later by proposed v0.4.0, #13), so their pairs cannot sync. Fixed by PR #37 under [edge-client#36](https://github.com/PhilRice-Group-N/edge-client/issues/36); outside #9's v0.1.0 criteria.
 
 ## Remaining Work
 
-#36.
+#36, resolved by PR #37 (see [update 006](006-local-v0-5-0-genuine-replay-and-kiosk-sample-id.md)).
 
 ## Related Architecture Documents
 
