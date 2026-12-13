@@ -10,7 +10,7 @@
 | **GitHub Issue / PR** | PR [#67](https://github.com/PhilRice-Group-N/api-server/pull/67) (merged); follows `#66` and `#64` |
 | **Final Head SHA** | `875d032` |
 | **Merge SHA** | `188e50f54118fdb130c45ce6250d84416d613f1a` (merged by `everything73211`, not the author) |
-| **Review Evidence** | `everything73211` requested changes twice: (1) the worker started by default; (2) the hosted cleanup command did not work. Both were fixed (`1b6487f`, `875d032`), then approved and merged |
+| **Review Evidence** | `everything73211` requested changes twice: (1) the worker started by default; (2) the hosted cleanup command did not work. Both were fixed (`1b6487f`, `875d032`). Approved by `everything73211` at 2026-12-13T02:32:54Z |
 | **Pre-merge Verification** | PR CI `49056003256` on `875d032`: lint-and-test and docker-build passed |
 | **Status** | `Merged with human peer approval`. Deployment configuration only; no application code, migration, Auth, Storage, grant or RLS change |
 
